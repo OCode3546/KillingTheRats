@@ -1,0 +1,34 @@
+# Regenerate after any change to core/include/hs_core.h:
+#   dart run ffigen --config ffigen.yaml
+name: HsCoreBindings
+description: |
+  Bindings for `core/include/hs_core.h`.
+
+  Regenerate bindings with `dart run ffigen --config ffigen.yaml`.
+output: 'lib/src/bindings.g.dart'
+headers:
+  entry-points:
+    - '../../core/include/hs_core.h'
+  include-directives:
+    - '../../core/include/hs_core.h'
+functions:
+  include:
+    - 'hs_.*'
+structs:
+  include:
+    - 'hs_.*'
+enums:
+  include:
+    - 'hs_.*'
+  as-int:
+    include:
+      - 'hs_.*'
+macros:
+  exclude:
+    - '.*'
+preamble: |
+  // ignore_for_file: type=lint, unused_import
+comments:
+  style: any
+  length: full
+silence-enum-warning: true # enums are int-sized on every target we ship (clang/MSVC, x64/arm64)

@@ -1,0 +1,1 @@
+{"id":4,"cmd":"watch_start","paths":["/tmp"],"settle_ms":2000,"auto_quarantine":true}

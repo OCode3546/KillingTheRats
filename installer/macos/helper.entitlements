@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- hs-agent and freshclam: hardened runtime, no extra permissions.
+     They load only libraries signed with the same Team ID (library validation on). -->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

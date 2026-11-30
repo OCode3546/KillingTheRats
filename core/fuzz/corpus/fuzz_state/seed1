@@ -1,0 +1,1 @@
+{"version":1,"watch":{"folders":["/a"],"exclusions":[],"max_file_size":0,"settle_ms":2000,"auto_quarantine":true},"yara_dirs":["/r"],"hash_files":[]}

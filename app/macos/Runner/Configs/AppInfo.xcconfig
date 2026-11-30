@@ -1,0 +1,19 @@
+// Application-level settings for the Runner target.
+//
+// This may be replaced with something auto-generated from metadata (e.g., pubspec.yaml) in the
+// future. If not, the values below would default to using the project name when this becomes a
+// 'flutter create' template.
+
+// The application's name. By default this is also the title of the Flutter window.
+PRODUCT_NAME = killingtherats
+
+// The application's bundle identifier
+PRODUCT_BUNDLE_IDENTIFIER = nl.killingtherats.killingtherats
+
+// The copyright displayed in application information
+PRODUCT_COPYRIGHT = Copyright © 2026 nl.killingtherats. All rights reserved.
+
+// Sparkle update signing (Phase 9): public half of the EdDSA key made with
+// Sparkle's generate_keys. The private half is in the release machine's Keychain
+// (account "killingtherats") and the SPARKLE_PRIVATE_KEY secret.
+KTR_SPARKLE_PUBLIC_KEY = QmMUcoA0oUwqRVg/pCUVbqtLRv88iRSGBaNW44aFiJA=

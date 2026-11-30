@@ -1,0 +1,26 @@
+# C core builds
+core/build*/
+core/out/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Signatures and runtime data never belong in the repo
+*.cvd
+*.cld
+*.cud
+
+# Phase 9 release builds
+third_party/universal/
+build/installer/
+*.dmg
+*.p12
+*.pfx
+
+# Local build output (VS Code CMake, plugin test cache, failed goldens)
+/build/
+packages/*/build/
+**/test/goldens/failures/

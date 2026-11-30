@@ -1,0 +1,75 @@
+#!/bin/sh
+# Builds ClamAV, its dependencies, OpenSSL and YARA from source as universal
+# (arm64 + x86_64) dylibs for the release bundle (Phase 9). Takes a while;
+# release.yml caches the result.
+#
+#   DEPS=$HOME/ktr-deps installer/macos/build_clamav_universal.sh
+#
+# Needs: Xcode command line tools, cmake, rustup (both targets:
+# rustup target add aarch64-apple-darwin x86_64-apple-darwin), pkg-config.
+set -eu
+DEPS=${DEPS:-$(cd "$(dirname "$0")/../.." && pwd)/third_party/universal}
+WORK=${WORK:-$(mktemp -d)}
+CLAMAV_VERSION=${CLAMAV_VERSION:-1.5.1}
+OPENSSL_VERSION=${OPENSSL_VERSION:-3.5.4}
+YARA_VERSION=${YARA_VERSION:-4.5.4}
+PCRE2_VERSION=${PCRE2_VERSION:-10.45}
+JSONC_VERSION=${JSONC_VERSION:-0.18}
+export MACOSX_DEPLOYMENT_TARGET=13.0
+ARCHS="arm64 x86_64"
+mkdir -p "$DEPS" "$WORK"
+cd "$WORK"
+
+fetch() { [ -f "$2" ] || curl -fsSL -o "$2" "$1"; }
+
+# OpenSSL: one build per architecture, then lipo.
+fetch "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" openssl.tgz
+for a in $ARCHS; do
+  rm -rf "openssl-$a" && mkdir "openssl-$a" && tar -xzf openssl.tgz -C "openssl-$a" --strip-components=1
+  t=darwin64-arm64-cc; [ "$a" = x86_64 ] && t=darwin64-x86_64-cc
+  (cd "openssl-$a" && ./Configure "$t" shared no-tests --prefix="$WORK/prefix-$a" --libdir=lib && make -j"$(sysctl -n hw.ncpu)" && make install_sw)
+done
+mkdir -p "$DEPS/lib" "$DEPS/include"
+cp -R "$WORK/prefix-arm64/include/openssl" "$DEPS/include/"
+for lib in libcrypto.3.dylib libssl.3.dylib; do
+  lipo -create "$WORK/prefix-arm64/lib/$lib" "$WORK/prefix-x86_64/lib/$lib" -output "$DEPS/lib/$lib"
+done
+ln -sf libcrypto.3.dylib "$DEPS/lib/libcrypto.dylib"
+ln -sf libssl.3.dylib "$DEPS/lib/libssl.dylib"
+
+# CMake projects build both architectures in one go.
+UNIVERSAL="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_INSTALL_PREFIX=$DEPS -DCMAKE_PREFIX_PATH=$DEPS -DCMAKE_BUILD_TYPE=Release"
+fetch "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$PCRE2_VERSION/pcre2-$PCRE2_VERSION.tar.gz" pcre2.tgz
+rm -rf pcre2 && mkdir pcre2 && tar -xzf pcre2.tgz -C pcre2 --strip-components=1
+# shellcheck disable=SC2086
+cmake -S pcre2 -B pcre2/build $UNIVERSAL -DBUILD_SHARED_LIBS=ON -DPCRE2_BUILD_TESTS=OFF && cmake --build pcre2/build -j --target install
+fetch "https://github.com/json-c/json-c/archive/refs/tags/json-c-$JSONC_VERSION-20240915.tar.gz" jsonc.tgz
+rm -rf jsonc && mkdir jsonc && tar -xzf jsonc.tgz -C jsonc --strip-components=1
+# shellcheck disable=SC2086
+cmake -S jsonc -B jsonc/build $UNIVERSAL -DBUILD_TESTING=OFF && cmake --build jsonc/build -j --target install
+
+# ClamAV (needs Rust for both targets; macOS provides zlib, bzip2, libxml2, iconv).
+fetch "https://www.clamav.net/downloads/production/clamav-$CLAMAV_VERSION.tar.gz" clamav.tgz
+rm -rf clamav && mkdir clamav && tar -xzf clamav.tgz -C clamav --strip-components=1
+# shellcheck disable=SC2086
+cmake -S clamav -B clamav/build $UNIVERSAL \
+  -DOPENSSL_ROOT_DIR="$DEPS" -DENABLE_TESTS=OFF -DENABLE_MILTER=OFF -DENABLE_CLAMONACC=OFF \
+  -DENABLE_JSON_SHARED=ON -DENABLE_APP=ON -DENABLE_MAN_PAGES=OFF -DDATABASE_DIRECTORY=/tmp
+cmake --build clamav/build -j --target install
+
+# YARA (autotools): per architecture, then lipo.
+fetch "https://github.com/VirusTotal/yara/archive/refs/tags/v$YARA_VERSION.tar.gz" yara.tgz
+for a in $ARCHS; do
+  rm -rf "yara-$a" && mkdir "yara-$a" && tar -xzf yara.tgz -C "yara-$a" --strip-components=1
+  host=aarch64-apple-darwin; [ "$a" = x86_64 ] && host=x86_64-apple-darwin
+  (cd "yara-$a" && ./bootstrap.sh && CFLAGS="-arch $a -I$DEPS/include" LDFLAGS="-arch $a -L$DEPS/lib" \
+    ./configure --host="$host" --prefix="$WORK/yara-prefix-$a" --disable-static --without-crypto && make -j && make install)
+done
+cp -R "$WORK/yara-prefix-arm64/include/"* "$DEPS/include/"
+lipo -create "$WORK/yara-prefix-arm64/lib/libyara.10.dylib" "$WORK/yara-prefix-x86_64/lib/libyara.10.dylib" \
+  -output "$DEPS/lib/libyara.10.dylib"
+ln -sf libyara.10.dylib "$DEPS/lib/libyara.dylib"
+
+for f in "$DEPS"/lib/libclamav*.dylib "$DEPS"/lib/libyara.10.dylib "$DEPS"/bin/freshclam; do
+  [ -f "$f" ] && lipo -info "$f"
+done

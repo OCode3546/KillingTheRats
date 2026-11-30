@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- An antivirus must read arbitrary files: App Sandbox stays off (no Mac App Store).
+	     Hardened Runtime is on (ENABLE_HARDENED_RUNTIME); every bundled dylib is
+	     signed with our Team ID, so library validation stays on too. -->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+</dict>
+</plist>

@@ -1,0 +1,1 @@
+{"id":1,"cmd":"scan","paths":["/tmp/a","/Users/x/Downloads"],"exclusions":["/tmp/a/b"],"max_file_size":100,"low_priority":true}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Tray / menu bar icon (warning): app-icon shield + rat, rendered to assets/tray/tray_warning.png -->
+  <defs><mask id="cut"><rect width="64" height="64" fill="#FFFFFF"/><circle cx="49" cy="49" r="16" fill="#000000"/></mask></defs>
+  <g mask="url(#cut)">
+    <path transform="translate(32 2) scale(0.153) translate(-256 -60)" d="M256 60 L416 116 V246 C416 346 346 414 256 452 C166 414 96 346 96 246 V116 Z" fill="#D97706"/>
+    <g transform="translate(30 28) scale(0.165)" fill="#FFFFFF">
+      <path d="M-50 10 C-85 20 -102 45 -82 62 C-66 74 -48 58 -62 48" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+      <ellipse cx="-5" cy="0" rx="56" ry="37"/>
+      <path d="M22 -30 C55 -34 80 -12 100 6 C82 21 55 31 22 31 Z"/>
+      <circle cx="38" cy="-31" r="17"/>
+    </g>
+  </g>
+  <circle cx="49" cy="49" r="13" fill="#D97706"/>
+  <rect x="47.2" y="40" width="3.6" height="10" rx="1.8" fill="#FFFFFF"/><circle cx="49" cy="55" r="2.1" fill="#FFFFFF"/>
+</svg>

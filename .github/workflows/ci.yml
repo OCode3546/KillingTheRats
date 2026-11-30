@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core-macos:
+    name: C core (macOS${{ matrix.sanitize == 'ON' && ', ASan/UBSan' || '' }})
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        sanitize: [OFF, ON]
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install clamav
+      - run: cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Debug -DHS_WERROR=ON -DHS_SANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build core/build -j
+      - run: ctest --test-dir core/build --output-on-failure
+        env:
+          ASAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+
+  core-macos-tsan:
+    name: C core (macOS, ThreadSanitizer, watcher)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install clamav
+      - run: >
+          cmake -S core -B core/build-tsan -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_FLAGS="-fsanitize=thread -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
+      - run: cmake --build core/build-tsan -j
+      - run: ctest --test-dir core/build-tsan --output-on-failure -R "watch_|vault_|quarantine"
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+
+  agent-macos:
+    name: hs-agent end to end (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: brew install clamav yara
+      - run: cmake -S core -B core/build-asan -DCMAKE_BUILD_TYPE=Debug -DHS_SANITIZE=ON -DHS_WERROR=ON -DHS_CORE_BUILD_TESTS=OFF
+      - run: cmake --build core/build-asan -j --target hs-agent
+      - name: App ↔ agent tests (agent built with ASan/UBSan)
+        working-directory: app
+        run: |
+          mkdir -p "$RUNNER_TEMP/san"
+          flutter test test/agent_test.dart
+          if ls "$RUNNER_TEMP"/san/* >/dev/null 2>&1; then cat "$RUNNER_TEMP"/san/*; exit 1; fi
+        env:
+          HS_AGENT_BIN: ${{ github.workspace }}/core/build-asan/hs-agent
+          ASAN_OPTIONS: log_path=${{ runner.temp }}/san/asan
+          UBSAN_OPTIONS: log_path=${{ runner.temp }}/san/ubsan:print_stacktrace=1
+
+  fuzz:
+    name: Fuzzers (libFuzzer, 2 min each)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install clamav yara llvm
+      - run: >
+          cmake -S core -B core/build-fuzz -DHS_FUZZ=ON -DHS_CORE_BUILD_TESTS=OFF -DHS_CORE_BUILD_CLI=OFF
+          -DHS_CORE_BUILD_AGENT=OFF -DCMAKE_C_COMPILER=$(brew --prefix llvm)/bin/clang
+      - run: cmake --build core/build-fuzz -j
+      - run: core/fuzz/run_parallel.sh core/build-fuzz 120
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: core/build-fuzz/fuzz_*-*
+
+  core-windows:
+    name: C core (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ClamAV + OpenSSL with vcpkg
+        run: vcpkg install clamav:x64-windows openssl:x64-windows
+      - run: >
+          cmake -S core -B core/build
+          -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake
+          -DCLAMAV_ROOT=$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows
+      - run: cmake --build core/build --config Debug
+      - run: ctest --test-dir core/build -C Debug --output-on-failure
+
+  flutter:
+    name: Flutter (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: FFI plugin
+        working-directory: packages/hs_core_ffi
+        run: |
+          flutter pub get
+          dart format --set-exit-if-changed lib test
+          flutter analyze
+      - name: App
+        working-directory: app
+        run: |
+          flutter pub get
+          dart format --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test --exclude-tags golden
+      - name: Database code is up to date
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          dart format lib/data
+          git diff --exit-code lib/data/database.g.dart
+      - name: Goldens (macOS renders the reference images)
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: flutter test --tags golden
+
+  ffi-macos:
+    name: FFI bridge against the real core (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: brew install clamav
+      - run: cmake -S core -B core/build-shared -DHS_CORE_SHARED=ON -DHS_CORE_BUILD_TESTS=OFF && cmake --build core/build-shared -j
+      - name: Plugin tests
+        working-directory: packages/hs_core_ffi
+        run: flutter test
+        env:
+          HS_CORE_LIB: ${{ github.workspace }}/core/build-shared/libhs_core.dylib
+      - name: App service tests
+        working-directory: app
+        run: flutter test test/ffi_scanner_service_test.dart
+        env:
+          HS_CORE_LIB: ${{ github.workspace }}/core/build-shared/libhs_core.dylib

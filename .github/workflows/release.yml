@@ -1,0 +1,181 @@
+name: Release
+
+# Phase 9: on a v* tag, build both platforms, sign, notarize, write the
+# signed appcast and publish everything to a GitHub Release.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   macOS signing      MACOS_CERT_P12 (base64 Developer ID Application .p12), MACOS_CERT_PASSWORD,
+#                      MACOS_SIGN_IDENTITY ("Developer ID Application: Name (TEAMID)")
+#   notarization       APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD (app-specific password)
+#   Windows signing    TRUSTED_SIGNING_ENDPOINT, TRUSTED_SIGNING_ACCOUNT, TRUSTED_SIGNING_PROFILE,
+#                      AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
+#                      (or SIGN_PFX + SIGN_PFX_PASSWORD for a classic certificate)
+#   update signing     SPARKLE_PRIVATE_KEY (from Sparkle's generate_keys; the public key is in
+#                      app/macos/Runner/Configs/AppInfo.xcconfig and app/windows/runner/CMakeLists.txt)
+# Without a secret the matching step is skipped and the release is marked as a draft.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  SPARKLE_VERSION: '2.7.1'
+  FEED_URL: https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Tag, pubspec and kAppVersion agree
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pub=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' app/pubspec.yaml)
+          dart=$(sed -n "s/^const kAppVersion = '\(.*\)';/\1/p" app/lib/app/version.dart)
+          echo "tag=$tag pubspec=$pub kAppVersion=$dart"
+          [ "$tag" = "$pub" ] && [ "$tag" = "$dart" ]
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    env:
+      # `secrets` can't be used in `if:`; expose whether it is set instead.
+      HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Universal ClamAV / OpenSSL / YARA (cached)
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: third_party/universal
+          key: universal-deps-${{ hashFiles('installer/macos/build_clamav_universal.sh') }}
+      - name: Build dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          brew install autoconf automake libtool pkg-config
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          installer/macos/build_clamav_universal.sh
+      - name: hs-agent (universal)
+        run: installer/macos/build_release.sh
+        env:
+          DEPS: ${{ github.workspace }}/third_party/universal
+      - name: Signing keychain
+        if: env.HAS_MACOS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/ktr.keychain-db"
+          security create-keychain -p "" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "" "$kc"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$kc"
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          xcrun notarytool store-credentials ktr-notary --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --keychain "$kc"
+      - name: Build app
+        working-directory: app
+        env:
+          CLAMAV_ROOT: ${{ github.workspace }}/third_party/universal
+          OPENSSL_ROOT: ${{ github.workspace }}/third_party/universal
+          YARA_ROOT: ${{ github.workspace }}/third_party/universal
+          KTR_AGENT_BIN: ${{ github.workspace }}/core/build-release/hs-agent
+        run: flutter build macos --release --dart-define=KTR_UPDATE_FEED=${{ env.FEED_URL }}
+      - name: Sign, notarize, DMG
+        env:
+          SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY || '-' }}
+          NOTARY_PROFILE: ${{ secrets.APPLE_ID != '' && 'ktr-notary' || '' }}
+        run: |
+          app=$(ls -d app/build/macos/Build/Products/Release/*.app)
+          installer/macos/sign_and_notarize.sh "$app" "KillingTheRats-${{ needs.version.outputs.version }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: KillingTheRats-*.dmg
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: ClamAV, OpenSSL and YARA
+        run: vcpkg install clamav:x64-windows openssl:x64-windows yara:x64-windows
+      - name: Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build, sign, package
+        shell: pwsh
+        env:
+          CLAMAV_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}\installed\x64-windows
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          SIGN_PFX: ${{ secrets.SIGN_PFX }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: |
+          $env:CLAMAV_ROOT = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
+          installer\windows\build.ps1 -Version ${{ needs.version.outputs.version }} -Feed $env:FEED_URL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/installer/KillingTheRats-*-setup.exe
+
+  publish:
+    needs: [version, macos, windows]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Sign updates and write the appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ needs.version.outputs.version }}
+          base="https://github.com/${{ github.repository }}/releases/download/v$v"
+          dmg="dist/KillingTheRats-$v.dmg"
+          exe="dist/KillingTheRats-$v-setup.exe"
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "::warning::SPARKLE_PRIVATE_KEY not set; no appcast (the app will not offer this update)."
+            exit 0
+          fi
+          curl -fsSL -o sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
+          mkdir sparkle && tar -xJf sparkle.tar.xz -C sparkle
+          sig() { echo "$SPARKLE_PRIVATE_KEY" | ./sparkle/bin/sign_update --ed-key-file - -p "$1"; }
+          gh release download --repo "${{ github.repository }}" --pattern appcast.xml --dir previous || true
+          python3 installer/appcast/make_appcast.py --version "$v" --out dist/appcast.xml \
+            --previous previous/appcast.xml \
+            --mac "$dmg" "$base/$(basename "$dmg")" "$(sig "$dmg")" \
+            --win "$exe" "$base/$(basename "$exe")" "$(sig "$exe")" \
+            --notes "https://github.com/${{ github.repository }}/releases/tag/v$v"
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ secrets.MACOS_SIGN_IDENTITY != '' && secrets.SPARKLE_PRIVATE_KEY != '' }}
+        run: |
+          draft=""; [ "$SIGNED" = "true" ] || draft="--draft"
+          gh release create "$GITHUB_REF_NAME" dist/* --title "KillingTheRats ${{ needs.version.outputs.version }}" \
+            --generate-notes $draft

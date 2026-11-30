@@ -1,0 +1,3 @@
+# SHA-256 of every bundled rule file. Regenerate with ./update_manifest.sh
+772508d682dc6db071a55c20d1112974445bed30ba3d848d27442d1f1ae87045  ktr_suspicious.yar
+717c1c7546bcbccef2ce9e2afa0ccc3d82aa82df60f94f388b7cc51c92963633  ktr_test.yar
