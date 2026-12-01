@@ -101,15 +101,23 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      # pwsh on both OSes, stopping at the first failing command (a plain
+      # multi-line pwsh step only reports the last command's exit code).
       - name: FFI plugin
         working-directory: packages/hs_core_ffi
+        shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           flutter pub get
           dart format --set-exit-if-changed lib test
           flutter analyze
       - name: App
         working-directory: app
+        shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           flutter pub get
           dart format --set-exit-if-changed lib test integration_test
           flutter analyze

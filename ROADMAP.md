@@ -338,7 +338,7 @@ Time estimates assume **one developer working part-time (about 10 h/week)**. The
 | 8 | Hardening + isolation | Scanner in its own process, fuzzing, sanitizers | 3–4 wks | v0.7 ✔ (macOS) |
 | 9 | Packaging + signing | Signed installers, notarized, auto-update | 2–3 wks | v0.9 (scripts ready) |
 | 10 | Polish | Onboarding, performance, reports, accessibility | 3–4 wks | **v1.0** |
-| 11 | Stretch | Pre-execution blocking, Linux, multi-device | open | |
+| 11 | Stretch | Ransomware behavior, pre-execution blocking, Linux, multi-device | started | |
 
 **MVP total ≈ 8–13 weeks part-time. Full v1.0 ≈ 6–9 months part-time.**
 
@@ -684,7 +684,7 @@ Each phase lists its **goal**, the work **per stack layer**, and a **definition 
 - [x] Reports: export scan history to CSV or PDF.
 - [x] Statistics on the Dashboard (files scanned this month, threats blocked).
 - [x] Settings import/export.
-- [ ] Translations (`flutter_localizations` + ARB files). *(set up with English and Dutch; only navigation, Dashboard, the agent banner and the language setting are translated so far)*
+- [ ] Translations (`flutter_localizations` + ARB files). *(set up with English and Dutch; navigation, Dashboard, Protection, the agent banner and the language setting are translated so far)*
 - [x] Accessibility: screen reader labels, keyboard navigation, good contrast in both themes.
 
 **Quality**
@@ -696,7 +696,7 @@ Each phase lists its **goal**, the work **per stack layer**, and a **definition 
 - [ ] All Phase 0–10 DoDs checked.
 - [ ] Signed, notarized installers for both OSes.
 - [ ] Auto-update tested from v0.9 → v1.0.
-- [ ] README, user guide, privacy note (what data leaves the computer: only signature downloads, and VirusTotal hashes if enabled).
+- [x] README, user guide ([docs/USER_GUIDE.md](docs/USER_GUIDE.md)), privacy note (what data leaves the computer: only signature downloads, and VirusTotal hashes if enabled).
 - [ ] GPL licence and source code available (see [section 11](#11-licensing)).
 
 > **Status (2026-11-30):** Phase 10 features are built and tested on the macOS host; the Quality items and the v1.0 checklist need real installs. **Scan cache** (core `cache.c`, owned by the agent as `scan-cache.bin` instead of the `scan_cache` table in [section 7](#7-data-model), since the agent scans): path → size, mtime, SHA-256 and a fingerprint of signatures + YARA rule contents + hash lists; a hit is re-hashed before it counts, threats are never cached, a damaged file starts empty. A second scan of the same files reports them as cached (shown on the progress screen). **Threads:** `hs_scan_path` uses a worker pool (CPU count − 1, at most 8; half for low-priority scans) while every event is still delivered on the calling thread; scheduled scans run at background CPU/disk priority (`PRIO_DARWIN_BG` / `THREAD_MODE_BACKGROUND_BEGIN`). **Pausing:** `hs_scan_pause`; the app's `ScanGuard` pauses running scans on battery (opt-in) or at ≤ 20 % battery (default on), and pauses scheduled scans while another app is full screen (CoreGraphics window list on macOS, `SHQueryUserNotificationState` on Windows), with *Resume anyway*. Quiet mode also holds notifications and delivers the last three (plus a count) afterwards; the scheduler waits until the full-screen app is gone. **UX:** five-step onboarding with watched folders and a first Quick Scan; threat details page (plain-language explanation of ClamAV/YARA/hash-list names, file, SHA-256, *Search online*, VirusTotal hash link, *Show in Finder*) from results and history; History → *Export…* to CSV (formula-safe) or PDF; Dashboard *This month* card; Settings → Maintenance → settings file export/import (API keys left out). **Accessibility:** contrast and tap-target-label guideline tests pass on all seven screens in light and dark; Cmd/Ctrl + 1…7 switches sections; the agent banner and onboarding progress are live regions. **Translations:** `l10n.yaml`, `lib/l10n/app_en.arb` + `app_nl.arb`, language picker in Settings → Appearance. **Tested:** 167 app tests (including 15 for Phase 10 and 17 accessibility tests), plus the C tests for threads, pause and cache.
@@ -712,8 +712,10 @@ Each phase lists its **goal**, the work **per stack layer**, and a **definition 
 | Linux version | Flutter Linux target + inotify/fanotify watcher | Medium |
 | Download/URL protection | Browser extension that checks downloads/URLs against block lists | Medium |
 | Multi-device dashboard | Small backend (for example Supabase) where each device reports its status | Medium |
-| Ransomware behavior detection | Watch for many files being renamed/encrypted quickly in a short time | Hard |
+| **Ransomware behavior detection** ✅ | Watch for many files being renamed/encrypted quickly in a short time | Hard |
 | Machine-learning detection | Train a model on file features; needs a large labelled dataset | Very hard |
+
+> **Status (2026-12-01):** ransomware behavior detection is built (macOS verified; Windows builds in CI). **Core** (`behavior.c`): every file the watcher settles is classified as *encrypted-looking* (first 64 KiB ≥ 7.6 bits/byte of entropy and no header of a format that is compressed anyway: zip/Office, JPEG, PNG, MP4, PDF, gzip, xz, zstd, 7z, git objects, KeePass, age, …), *ransomware extension* (`.locked`, `.wncry`, `.lockbit`, …) or *ransom note* (`HOW_TO_DECRYPT.txt`, `_readme.txt`, …). Distinct files are counted in a sliding window; 20 within 30 s, or a ransom note plus 5, raise one `HS_WATCH_BEHAVIOR` alert for the deepest folder they share, followed by a cooldown. `.git`, `.svn` and `.hg` folders are ignored. Nothing is moved: without kernel hooks (the first two rows) the writing process is unknown, so the alert tells the user what to do. **Agent:** `"behavior"` watch events, `behavior` flag in `watch_start` and `agent-state.json`. **App:** switch on the Protection screen (on by default), the alert is stored as a suspicious detection with source `behavior`, its notification ignores quiet mode, and the threat details page lists the steps to take. **Tested:** C unit tests (entropy, magic, names, window, cooldown) and watcher tests (30 encrypted photos → one alert; 40 real-format archives/JPEGs → none; switched off → none), an FFI test against the real core, 5 app tests. Thresholds are a first guess: tune them with the week-long real-time test from Phase 10.
 
 ---
 
@@ -812,8 +814,10 @@ CREATE TABLE settings (
 2. Install or cache ClamAV and its dependencies (Homebrew on macOS, vcpkg on Windows).
 3. Build `core` with CMake; run C tests (plus an ASan/UBSan job on macOS).
 4. `dart format --set-exit-if-changed`, `flutter analyze`.
-5. `flutter test` (unit, widget and golden tests).
-6. `flutter build macos` / `flutter build windows`.
+5. `flutter test` (unit, widget and golden tests; goldens allow 0.5 % pixel difference for font rendering between Macs).
+6. `flutter build macos` / `flutter build windows` (`desktop.yml`).
+
+ClamAV ≥ 1.5 checks database signatures against `certs/clamav.crt`. The core sets `CL_ENGINE_CVDCERTSDIR` from `$HS_CLAMAV_CERTS`, `<exe>/certs` or `<exe>/../Resources/certs`; Windows builds copy `certs` next to every program and the macOS bundle carries it in `Resources`. freshclam gets it as `CVD_CERTS_DIR`.
 
 **`release.yml`** (on a `v*` tag)
 1. Build release versions on both OSes.

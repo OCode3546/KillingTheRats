@@ -28,6 +28,7 @@ A clean Flutter app on top of a hardened C scanning core, powered by the ClamAV 
 |---|---|
 | 🔍 **On-demand scans** | Quick, Full and Custom scans (folder picker or drag and drop), looking inside archives, PDFs and Office files. Multi-threaded, with a scan cache so repeat scans skip files that haven't changed. |
 | 🛡️ **Real-time protection** | Watches Downloads, Desktop and any folder you add, and scans new files within seconds of being written. Optional automatic quarantine. |
+| 🔐 **Ransomware alarm** | Warns right away when many watched files are suddenly rewritten with encrypted-looking content or a ransom note appears, even for ransomware no signature knows yet. |
 | 🧱 **Crash-proof engine** | Scanning runs in a separate process (`hs-agent`). If a malicious file crashes the engine, the app restarts it and keeps protecting you, even with its window closed. |
 | 🧬 **Layered detection** | ClamAV signatures, then curated YARA rules, known-malware hash lists (MalwareBazaar) and optional VirusTotal lookups that send only a file's hash. |
 | 📦 **Safe quarantine** | Threats are encoded into a private vault so they can't run; restore or delete them at any time. |
@@ -43,8 +44,8 @@ A clean Flutter app on top of a hardened C scanning core, powered by the ClamAV 
 ┌───────────────────────────┐   JSON lines over 127.0.0.1    ┌────────────────────────────────┐
 │ KillingTheRats (Flutter)  │  + per-session secret token    │ hs-agent (C)                   │
 │ UI · history · settings   │ ◄────────────────────────────► │ ClamAV engine · YARA · hashes  │
-│ tray · notifications      │                                │ folder watcher · scan cache    │
-│ SQLite (drift)            │   restarts the agent if it     │ quarantine vault               │
+│ tray · notifications      │                                │ folder watcher · ransomware    │
+│ SQLite (drift)            │   restarts the agent if it     │ alarm · scan cache · vault     │
 └───────────────────────────┘   crashes                      └────────────────────────────────┘
 ```
 
@@ -90,6 +91,7 @@ instructions, including the command-line scanner `hscan` and every test suite, a
 
 | Document | What's in it |
 |---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Using the app: scans, real-time protection, ransomware alerts, quarantine, settings |
 | [ROADMAP.md](ROADMAP.md) | Goals, architecture, the stack layer by layer, phases with status, data model, risks |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Building, running and testing; data folder layout; `hscan`; fuzzing; code generation |
 | [installer/README.md](installer/README.md) | Packaging, code signing, notarization, installers, update feeds, release secrets |
