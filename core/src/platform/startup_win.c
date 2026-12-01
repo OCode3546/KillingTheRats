@@ -10,6 +10,9 @@
 #if defined(_WIN32)
 
 #define COBJMACROS
+/* winsock2.h before windows.h: the full windows.h pulls in the old winsock.h,
+ * which clashes with the winsock2.h that clamav.h (via internal.h) includes. */
+#include <winsock2.h>
 #include <windows.h>
 #include <objbase.h>
 #include <oleauto.h>
