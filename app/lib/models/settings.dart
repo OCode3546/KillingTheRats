@@ -87,6 +87,7 @@ class AppSettings {
     this.protectionEnabled = true,
     this.watchedFolders,
     this.protectionAction = ProtectionAction.notify,
+    this.ransomwareGuard = true,
     this.yaraEnabled = true,
     this.hashListEnabled = true,
     this.virusTotalEnabled = false,
@@ -120,6 +121,10 @@ class AppSettings {
   /// null = the defaults (Downloads and Desktop).
   final List<String>? watchedFolders;
   final ProtectionAction protectionAction;
+
+  /// Phase 11: warn when many watched files are suddenly rewritten with
+  /// encrypted-looking content (possible ransomware).
+  final bool ransomwareGuard;
 
   /// Phase 7 detection layers: YARA rules and known-malware hash lists run
   /// after ClamAV on every file.
@@ -168,6 +173,7 @@ class AppSettings {
     bool? protectionEnabled,
     List<String>? watchedFolders,
     ProtectionAction? protectionAction,
+    bool? ransomwareGuard,
     bool? yaraEnabled,
     bool? hashListEnabled,
     bool? virusTotalEnabled,
@@ -191,6 +197,7 @@ class AppSettings {
     protectionEnabled: protectionEnabled ?? this.protectionEnabled,
     watchedFolders: watchedFolders ?? this.watchedFolders,
     protectionAction: protectionAction ?? this.protectionAction,
+    ransomwareGuard: ransomwareGuard ?? this.ransomwareGuard,
     yaraEnabled: yaraEnabled ?? this.yaraEnabled,
     hashListEnabled: hashListEnabled ?? this.hashListEnabled,
     virusTotalEnabled: virusTotalEnabled ?? this.virusTotalEnabled,
@@ -216,6 +223,7 @@ class AppSettings {
     'protection_enabled': protectionEnabled,
     'watched_folders': watchedFolders,
     'protection_action': protectionAction.name,
+    'ransomware_guard': ransomwareGuard,
     'yara_enabled': yaraEnabled,
     'hashlist_enabled': hashListEnabled,
     'virustotal_enabled': virusTotalEnabled,
@@ -249,6 +257,7 @@ class AppSettings {
         (a) => a.name == m['protection_action'],
         orElse: () => ProtectionAction.notify,
       ),
+      ransomwareGuard: flag('ransomware_guard', true),
       yaraEnabled: flag('yara_enabled', true),
       hashListEnabled: flag('hashlist_enabled', true),
       virusTotalEnabled: flag('virustotal_enabled', false),

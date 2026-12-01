@@ -133,6 +133,22 @@ class ProtectionScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
+            title: 'Ransomware',
+            children: [
+              SwitchListTile(
+                value: s.ransomwareGuard,
+                onChanged: (v) => ctrl.update((s) => s.copyWith(ransomwareGuard: v)),
+                secondary: const Icon(Icons.lock_clock_outlined),
+                title: const Text('Warn about ransomware-like activity'),
+                subtitle: const Text(
+                  'Alert me right away when many files in the watched folders are suddenly rewritten with '
+                  'encrypted-looking content or a ransom note appears. Files are left where they are.',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.l),
+          SettingsSection(
             title: 'Recent detections',
             children: [
               if (recent.isEmpty)

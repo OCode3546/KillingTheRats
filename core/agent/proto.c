@@ -213,6 +213,7 @@ int hs_agent_parse_request(const char *line, size_t n, hs_agent_req *r, const ch
     r->low_priority = opt_bool(o, "low_priority", 0);
     r->use_cache = opt_bool(o, "use_cache", 1);
     r->auto_quarantine = opt_bool(o, "auto_quarantine", 0);
+    r->behavior = opt_bool(o, "behavior", 1);
     r->paused = opt_bool(o, "paused", 0);
 
     switch (r->cmd) {
@@ -276,7 +277,10 @@ fail: {
 
 /* ------------------------------------------------------------ state ------ */
 
-void hs_agent_state_init(hs_agent_state *s) { memset(s, 0, sizeof *s); }
+void hs_agent_state_init(hs_agent_state *s) {
+    memset(s, 0, sizeof *s);
+    s->behavior = 1;
+}
 
 static void strv_free(char **v, int n) {
     if (!v) return;
@@ -339,6 +343,7 @@ int hs_agent_state_parse(const char *text, size_t n, hs_agent_state *s) {
         if (hs_json_int(w, "max_file_size", &v) && v >= 0) s->max_file_size = (uint64_t)v;
         if (hs_json_int(w, "settle_ms", &v) && v >= 0 && v <= 600000) s->settle_ms = (uint32_t)v;
         s->auto_quarantine = opt_bool(w, "auto_quarantine", 0);
+        s->behavior = opt_bool(w, "behavior", 1);
         if (s->nfolders == 0) s->watching = 0;
     }
     const hs_json *y = hs_json_get(o, "yara_dirs");
@@ -377,6 +382,7 @@ char *hs_agent_state_encode(const hs_agent_state *s) {
         hs_jw_uint(&w, "max_file_size", s->max_file_size);
         hs_jw_uint(&w, "settle_ms", s->settle_ms);
         hs_jw_bool(&w, "auto_quarantine", s->auto_quarantine);
+        hs_jw_bool(&w, "behavior", s->behavior);
         hs_jw_obj_end(&w);
     }
     if (s->yara_set) put_list(&w, "yara_dirs", s->yara_dirs, s->nyara);

@@ -54,9 +54,11 @@ class UserNotifier {
   final held = <(String, String, String)>[];
   static const _maxHeld = 20;
 
-  void show(String title, String body, {String tag = 'ktr'}) {
+  /// [urgent] notifications (possible ransomware) are never held back by
+  /// quiet mode: the user has to act while it is happening.
+  void show(String title, String body, {String tag = 'ktr', bool urgent = false}) {
     if (!_ref.read(settingsProvider).notifications) return;
-    if (_ref.read(scanGuardProvider).quiet) {
+    if (!urgent && _ref.read(scanGuardProvider).quiet) {
       if (held.length < _maxHeld) held.add((title, body, tag));
       return;
     }

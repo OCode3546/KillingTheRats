@@ -11,9 +11,11 @@
 #endif
 
 static cl_error_t g_init_rc = CL_SUCCESS;
+static void find_certs_dir(void);
 
 static void global_init(void) {
     g_init_rc = cl_init(CL_INIT_DEFAULT);
+    find_certs_dir();
     hs_layers_global_init();
 }
 
@@ -74,6 +76,47 @@ uint64_t hs_engine_fingerprint(hs_engine *e) {
     return h;
 }
 
+/* ClamAV 1.5 checks the signature databases' detached signatures (.sign)
+ * against a root certificate in a "certs" folder. Its default is <exe dir>\\certs
+ * on Windows and the build prefix on macOS, which a relocated app bundle or a
+ * test binary does not have. Use, in order: $HS_CLAMAV_CERTS, <exe dir>/certs,
+ * <exe dir>/../Resources/certs (macOS bundle). Otherwise keep the default.
+ * Found once per process (global_init); static, so it outlives every engine. */
+static char g_certs_dir[4096];
+
+static int is_dir(const char *path) {
+    hs_plat_stat st;
+    return hs_plat_stat_path(path, &st) == 0 && st.exists && st.is_dir;
+}
+
+static void find_certs_dir(void) {
+    const char *env = getenv("HS_CLAMAV_CERTS");
+    if (env && *env && strlen(env) < sizeof g_certs_dir && is_dir(env)) {
+        snprintf(g_certs_dir, sizeof g_certs_dir, "%s", env);
+        return;
+    }
+    char *dir = hs_plat_exe_dir();
+    if (!dir) return;
+    static const char *const rel[] = { "certs", "../Resources/certs" };
+    for (size_t i = 0; i < sizeof rel / sizeof rel[0]; i++) {
+        char cand[sizeof g_certs_dir];
+        int n = snprintf(cand, sizeof cand, "%s/%s", dir, rel[i]);
+        if (n > 0 && (size_t)n < sizeof cand && is_dir(cand)) {
+            memcpy(g_certs_dir, cand, (size_t)n + 1);
+            break;
+        }
+    }
+    free(dir);
+}
+
+static void set_certs_dir(struct cl_engine *cl) {
+#if defined(CLAMAV_VERSION_NUM) && CLAMAV_VERSION_NUM >= 0x010500
+    if (g_certs_dir[0]) cl_engine_set_str(cl, CL_ENGINE_CVDCERTSDIR, g_certs_dir);
+#else
+    (void)cl;
+#endif
+}
+
 /* Builds and compiles a new libclamav engine from db_dir. */
 static hs_status build_engine(const char *db_dir, struct cl_engine **out, unsigned int *sigs) {
     struct cl_engine *cl = cl_engine_new();
@@ -82,6 +125,7 @@ static hs_status build_engine(const char *db_dir, struct cl_engine **out, unsign
     cl_engine_set_num(cl, CL_ENGINE_MAX_FILESIZE, (long long)HS_DEFAULT_MAX_FILESIZE);
     cl_engine_set_num(cl, CL_ENGINE_MAX_SCANSIZE, (long long)HS_DEFAULT_MAX_SCANSIZE);
     cl_engine_set_num(cl, CL_ENGINE_MAX_RECURSION, HS_DEFAULT_MAX_RECURSION);
+    set_certs_dir(cl);
 
     unsigned int count = 0;
     cl_error_t rc = cl_load(db_dir, cl, &count, CL_DB_STDOPT);

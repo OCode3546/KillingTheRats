@@ -260,7 +260,10 @@ class HsCoreBindings {
   /// Watches `paths` (existing folders, recursively) and scans new or changed
   /// files after they settle. Temporary download files (.crdownload, .part,
   /// .download, ...) are ignored until renamed. npaths may be 0 (only
-  /// hs_watch_notify). Returns HS_ERR_UNSUPPORTED where the OS has no watcher
+  /// hs_watch_notify). With opts->behavior, settled files are also checked for
+  /// ransomware-like changes (encrypted-looking content, ransomware extensions,
+  /// ransom notes) and one HS_WATCH_BEHAVIOR event is raised when too many show
+  /// up within the window; the files themselves are not touched. Returns HS_ERR_UNSUPPORTED where the OS has no watcher
   /// implementation and HS_ERR_NOT_FOUND if a folder doesn't exist.
   int hs_watch_start(
     ffi.Pointer<hs_engine> e,
@@ -707,6 +710,9 @@ sealed class hs_detection_source {
   static const HS_SOURCE_CLAMAV = 0;
   static const HS_SOURCE_YARA = 1;
   static const HS_SOURCE_HASHLIST = 2;
+
+  /// real-time protection saw ransomware-like activity (Phase 11)
+  static const HS_SOURCE_BEHAVIOR = 3;
 }
 
 /// THREAT: known malware. SUSPICIOUS: needs the user's judgment (YARA rules
@@ -763,6 +769,10 @@ sealed class hs_watch_event_type {
 
   /// the file could not be scanned
   static const HS_WATCH_ERROR = 2;
+
+  /// many files in `path` (a folder) were just rewritten
+  /// with encrypted-looking content: possible ransomware
+  static const HS_WATCH_BEHAVIOR = 3;
 }
 
 /// Heap-allocated; the receiver owns it and must call hs_watch_event_free().
@@ -804,6 +814,14 @@ final class hs_watch_event extends ffi.Struct {
   /// THREAT: hs_severity; suspicious files are never auto-quarantined
   @ffi.Int()
   external int severity;
+
+  /// BEHAVIOR: encrypted-looking files in the window
+  @ffi.Uint32()
+  external int file_count;
+
+  /// BEHAVIOR: ransom notes in the window
+  @ffi.Uint32()
+  external int note_count;
 }
 
 typedef hs_watch_cbFunction = ffi.Void Function(ffi.Pointer<hs_watch_event> evt, ffi.Pointer<ffi.Void> user);
@@ -835,6 +853,18 @@ final class hs_watch_opts extends ffi.Struct {
   /// default 1: emit HS_WATCH_CLEAN events
   @ffi.Int()
   external int report_clean;
+
+  /// default 1: ransomware behavior detection (HS_WATCH_BEHAVIOR)
+  @ffi.Int()
+  external int behavior;
+
+  /// encrypted-looking files that trigger it; default 20, min 3
+  @ffi.Uint32()
+  external int behavior_threshold;
+
+  /// ... within this long; default 30000
+  @ffi.Uint32()
+  external int behavior_window_ms;
 }
 
 /// --- startup items and code signatures (Phase 7) -----------------------

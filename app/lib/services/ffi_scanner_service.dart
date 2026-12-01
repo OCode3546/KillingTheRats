@@ -102,6 +102,7 @@ class FfiScannerService implements ScannerService {
     HsDetectionSource.clamav => DetectionSource.clamav,
     HsDetectionSource.yara => DetectionSource.yara,
     HsDetectionSource.hashList => DetectionSource.hashList,
+    HsDetectionSource.behavior => DetectionSource.behavior,
   };
 
   @override

@@ -82,6 +82,26 @@ int  hs_cache_lookup(hs_scan_cache *c, const char *path, uint64_t size, uint64_t
 void hs_cache_put(hs_scan_cache *c, const char *path, uint64_t size, uint64_t mtime, uint64_t fp,
                   const unsigned char sha[32]);
 
+/* --- ransomware behavior detection (behavior.c, Phase 11) --------------- */
+enum { HS_BH_NONE = 0, HS_BH_ENCRYPTED, HS_BH_RANSOM_EXT, HS_BH_NOTE };
+typedef struct hs_behavior hs_behavior;
+
+/* What a changed file looks like. `fd` may be -1 (name checks only). */
+int     hs_behavior_classify(const char *path, int fd, uint64_t size);
+int     hs_behavior_is_ransom_ext(const char *path);
+int     hs_behavior_is_ransom_note(const char *path);
+int     hs_behavior_known_compressed(const unsigned char *b, size_t n);
+double  hs_behavior_entropy(const unsigned char *b, size_t n); /* bits per byte */
+
+/* Sliding-window tracker; not thread-safe (the watcher holds its lock). */
+hs_behavior *hs_behavior_new(uint32_t threshold, uint32_t window_ms);
+void    hs_behavior_free(hs_behavior *b);
+/* Records one sighting. Returns 1 when an alert is due: *out_dir (malloc'd,
+ * may be NULL on OOM) is the folder the files share, *out_count the number of
+ * encrypted-looking files, *out_notes the ransom notes seen. */
+int     hs_behavior_record(hs_behavior *b, const char *path, int kind, uint64_t now_ms, char **out_dir,
+                           uint32_t *out_count, int *out_notes);
+
 /* --- startup items (startup.c + platform/startup_*.c) ------------------- */
 #define HS_SIG_CACHE 128
 

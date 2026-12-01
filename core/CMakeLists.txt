@@ -43,6 +43,21 @@ else()
   set(HS_CLAMAV_TARGET hs_clamav)
 endif()
 
+# ClamAV >= 1.5 verifies database signatures with the root certificate in a
+# "certs" folder; on Windows libclamav looks next to the executable. The core
+# also looks there (engine.c), so Windows builds copy it next to every program
+# that loads signatures.
+find_path(HS_CLAMAV_CERTS_PARENT NAMES certs/clamav.crt
+  HINTS "${CLAMAV_ROOT}" "${CLAMAV_ROOT}/etc" "${CLAMAV_ROOT}/etc/clamav"
+  PATHS /opt/homebrew/etc/clamav /usr/local/etc/clamav /etc/clamav
+  NO_DEFAULT_PATH)
+function(hs_stage_certs target)
+  if(WIN32 AND HS_CLAMAV_CERTS_PARENT)
+    add_custom_command(TARGET ${target} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${HS_CLAMAV_CERTS_PARENT}/certs" "$<TARGET_FILE_DIR:${target}>/certs")
+  endif()
+endfunction()
+
 # ---------------------------------------------------------------- OpenSSL ----
 # Use the same OpenSSL that Homebrew's libclamav links against.
 if(APPLE AND NOT OPENSSL_ROOT_DIR)
@@ -95,7 +110,8 @@ set(HS_CORE_SOURCES
   src/watch.c
   src/layers.c
   src/startup.c
-  src/cache.c)
+  src/cache.c
+  src/behavior.c)
 if(WIN32)
   list(APPEND HS_CORE_SOURCES src/platform/sys_win.c src/platform/walk_win.c src/platform/watch_win.c
        src/platform/startup_win.c src/platform/display_win.c)
@@ -129,6 +145,9 @@ function(hs_core_setup target)
   endif()
   if(NOT WIN32)
     target_link_libraries(${target} PUBLIC Threads::Threads)
+  endif()
+  if(UNIX AND NOT APPLE)
+    target_link_libraries(${target} PRIVATE m) # log2 in behavior.c
   endif()
   if(WIN32)
     target_link_libraries(${target} PRIVATE bcrypt wintrust crypt32 ole32 oleaut32 shell32 uuid taskschd advapi32)
@@ -204,6 +223,7 @@ if(HS_CORE_BUILD_AGENT)
   endif()
   hs_warnings(hs-agent)
   hs_sanitize(hs-agent)
+  hs_stage_certs(hs-agent)
 endif()
 
 # ---------------------------------------------------------------- fuzzing ----
@@ -221,6 +241,7 @@ if(HS_CORE_BUILD_CLI)
   endif()
   hs_warnings(hscan)
   hs_sanitize(hscan)
+  hs_stage_certs(hscan)
 endif()
 
 # ---------------------------------------------------------------- tests ------

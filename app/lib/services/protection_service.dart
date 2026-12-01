@@ -13,6 +13,7 @@ class ProtectionConfig {
     this.maxFileSize = 0,
     this.quarantineDir,
     this.settle = const Duration(seconds: 2),
+    this.ransomwareGuard = true,
   });
 
   final List<String> folders;
@@ -22,6 +23,9 @@ class ProtectionConfig {
   /// Set to quarantine threats automatically (done in the core).
   final String? quarantineDir;
   final Duration settle;
+
+  /// Ransomware behavior detection (Phase 11).
+  final bool ransomwareGuard;
 }
 
 sealed class ProtectionEvent {
@@ -54,6 +58,17 @@ class ProtectionThreat extends ProtectionEvent {
   /// Set when the file was quarantined automatically.
   final VaultEntry? vaultEntry;
   final String? quarantineError;
+}
+
+/// Possible ransomware: [files] files under [path] (a folder) were just
+/// rewritten with encrypted-looking content. Nothing was moved.
+class ProtectionBehavior extends ProtectionEvent {
+  const ProtectionBehavior(super.path, this.threatName, {required this.files, this.notes = 0});
+  final String threatName;
+  final int files;
+
+  /// Ransom notes seen alongside.
+  final int notes;
 }
 
 class ProtectionError extends ProtectionEvent {
@@ -100,6 +115,7 @@ class FfiProtectionService implements ProtectionService {
           maxFileSize: config.maxFileSize,
           exclusions: config.exclusions,
           quarantineDir: config.quarantineDir,
+          behavior: config.ransomwareGuard,
         ),
       );
       _watcher = w;
@@ -132,6 +148,12 @@ class FfiProtectionService implements ProtectionService {
         source: FfiScannerService.convertSource(source),
         severity: severity == HsSeverity.suspicious ? Severity.suspicious : Severity.threat,
       ),
+    HsWatchBehavior(:final path, :final threatName, :final files, :final notes) => ProtectionBehavior(
+      path,
+      threatName,
+      files: files,
+      notes: notes,
+    ),
     HsWatchError(:final path, :final message) => ProtectionError(path, message),
   };
 

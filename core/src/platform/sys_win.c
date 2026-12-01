@@ -110,6 +110,16 @@ int hs_plat_cpu_count(void) {
     return n > 0 ? (int)(n > 256 ? 256 : n) : 1;
 }
 
+char *hs_plat_exe_dir(void) {
+    wchar_t buf[32768];
+    DWORD n = GetModuleFileNameW(NULL, buf, (DWORD)(sizeof buf / sizeof buf[0]));
+    if (n == 0 || n >= sizeof buf / sizeof buf[0]) return NULL;
+    wchar_t *slash = wcsrchr(buf, L'\\');
+    if (!slash) return NULL;
+    *slash = L'\0';
+    return hs_win_narrow(buf);
+}
+
 void hs_plat_thread_background(int on) {
     /* Background mode lowers CPU, I/O and memory priority of this thread. */
     SetThreadPriority(GetCurrentThread(), on ? THREAD_MODE_BACKGROUND_BEGIN : THREAD_MODE_BACKGROUND_END);

@@ -33,7 +33,7 @@ typedef enum {
     HS_REQ_SCAN,        /* paths, exclusions, max_file_size, recursive, low_priority, use_cache */
     HS_REQ_CANCEL,      /* cancels every scan requested so far */
     HS_REQ_PAUSE,       /* paused: true/false — running scans wait between files */
-    HS_REQ_WATCH_START, /* paths (folders), exclusions, max_file_size, settle_ms, auto_quarantine */
+    HS_REQ_WATCH_START, /* paths (folders), exclusions, max_file_size, settle_ms, auto_quarantine, behavior */
     HS_REQ_WATCH_STOP,
     HS_REQ_SET_YARA,    /* paths (rule folders) */
     HS_REQ_SET_HASHES,  /* paths (list files) */
@@ -61,6 +61,7 @@ typedef struct {
     int           threads;      /* 0 = automatic */
     uint32_t      settle_ms;    /* 0 = core default */
     int           auto_quarantine;
+    int           behavior;     /* ransomware behavior detection; default 1 */
     int           paused;
     const char   *path;
     const char   *name;
@@ -87,6 +88,7 @@ typedef struct {
     uint64_t  max_file_size;
     uint32_t  settle_ms;
     int       auto_quarantine;
+    int       behavior;   /* default 1 */
     int       yara_set;   /* yara_dirs is meaningful (an empty list means "off") */
     char    **yara_dirs;
     int       nyara;

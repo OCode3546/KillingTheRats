@@ -72,6 +72,9 @@ class DetectionRecord {
 
   bool get isSuspicious => severity == 'suspicious';
 
+  /// A ransomware behavior alert (Phase 11): [path] is a folder, not a file.
+  bool get isBehavior => source == 'behavior';
+
   /// "Win.Test.EICAR" or "Suspicious · YARA.Rule".
   String get label => isSuspicious ? 'Suspicious · $threatName' : threatName;
 }

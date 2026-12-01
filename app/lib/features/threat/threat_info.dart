@@ -106,6 +106,19 @@ class ThreatInfo {
       );
     }
 
+    if (name.startsWith('Behavior.Ransomware')) {
+      final note = name.endsWith('WithNote');
+      return ThreatInfo(
+        name: raw,
+        category: 'Ransomware behavior',
+        summary:
+            'Many files in this folder were rewritten within seconds, and their new contents look encrypted'
+            '${note ? ', and a ransom note appeared next to them' : ''}. That is how ransomware behaves. '
+            'Encrypting, compressing or converting a batch of files yourself can look the same, so check '
+            'whether you just did that. No files were moved or deleted.',
+      );
+    }
+
     var parts = name.split('.');
     var pua = false;
     if (parts.length > 1 && parts.first.toLowerCase() == 'pua') {

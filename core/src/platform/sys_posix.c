@@ -18,7 +18,10 @@
 
 #include <sys/resource.h>
 
+#include <limits.h>
+
 #if defined(__APPLE__)
+#  include <mach-o/dyld.h> /* _NSGetExecutablePath */
 #  include <stdio.h> /* renamex_np */
 #  include <sys/sysctl.h>
 #elif defined(__linux__)
@@ -38,6 +41,25 @@ void hs_plat_once(void (*fn)(void)) {
 int hs_plat_cpu_count(void) {
     long n = sysconf(_SC_NPROCESSORS_ONLN);
     return n > 0 ? (int)(n > 256 ? 256 : n) : 1;
+}
+
+char *hs_plat_exe_dir(void) {
+    char raw[PATH_MAX], real[PATH_MAX];
+#if defined(__APPLE__)
+    uint32_t n = sizeof raw;
+    if (_NSGetExecutablePath(raw, &n) != 0) return NULL;
+#elif defined(__linux__)
+    ssize_t n = readlink("/proc/self/exe", raw, sizeof raw - 1);
+    if (n <= 0) return NULL;
+    raw[n] = '\0';
+#else
+    return NULL;
+#endif
+    if (!realpath(raw, real)) return NULL;
+    char *slash = strrchr(real, '/');
+    if (!slash) return NULL;
+    *slash = '\0';
+    return strdup(real[0] ? real : "/");
 }
 
 void hs_plat_thread_background(int on) {

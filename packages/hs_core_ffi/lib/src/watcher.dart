@@ -59,7 +59,10 @@ class HsWatcher {
         ..settle_ms = options.settle.inMilliseconds
         ..threads = options.threads
         ..max_file_size = options.maxFileSize
-        ..report_clean = options.reportClean ? 1 : 0;
+        ..report_clean = options.reportClean ? 1 : 0
+        ..behavior = options.behavior ? 1 : 0;
+      if (options.behaviorThreshold > 0) opts.ref.behavior_threshold = options.behaviorThreshold;
+      if (options.behaviorWindow > Duration.zero) opts.ref.behavior_window_ms = options.behaviorWindow.inMilliseconds;
       if (options.exclusions.isNotEmpty) {
         final excl = arena<Pointer<Char>>(options.exclusions.length + 1);
         for (var i = 0; i < options.exclusions.length; i++) {
@@ -131,6 +134,13 @@ class HsWatcher {
           quarantineError: cString(ev.error_message),
           source: HsDetectionSource.fromCode(ev.source),
           severity: HsSeverity.fromCode(ev.severity),
+        );
+      case hs_watch_event_type.HS_WATCH_BEHAVIOR:
+        return HsWatchBehavior(
+          path,
+          threatName: cString(ev.threat_name) ?? 'Behavior.Ransomware',
+          files: ev.file_count,
+          notes: ev.note_count,
         );
       case hs_watch_event_type.HS_WATCH_ERROR:
         return HsWatchError(path, size, cString(ev.error_message) ?? 'error', ev.error_code);

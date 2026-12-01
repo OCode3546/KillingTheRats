@@ -98,6 +98,7 @@ class ProtectionController extends Notifier<ProtectionState> {
   String _configKey(AppSettings s) => [
     s.protectionEnabled,
     s.protectionAction.name,
+    s.ransomwareGuard,
     s.maxFileSizeMb,
     ...s.exclusions,
     '|',
@@ -151,8 +152,16 @@ class ProtectionController extends Notifier<ProtectionState> {
       exclusions: settings.exclusions,
       maxFileSize: settings.maxFileSizeBytes,
       quarantineDir: settings.protectionAction == ProtectionAction.quarantine ? paths.quarantine : null,
+      ransomwareGuard: settings.ransomwareGuard,
     );
-    final key = [...config.folders, '|', ...config.exclusions, config.maxFileSize, config.quarantineDir].join('\u0000');
+    final key = [
+      ...config.folders,
+      '|',
+      ...config.exclusions,
+      config.maxFileSize,
+      config.quarantineDir,
+      config.ransomwareGuard,
+    ].join('\u0000');
     if (service.isRunning && key == _runningKey) return;
 
     state = state.copyWith(phase: ProtectionPhase.starting, folders: folders);
@@ -224,6 +233,27 @@ class ProtectionController extends Notifier<ProtectionState> {
         _count(files: 1, bytes: size);
       case ProtectionError():
         _count(errors: 1);
+      case ProtectionBehavior(:final path, :final threatName, :final files, :final notes):
+        final history = ref.read(historyRepositoryProvider);
+        final notifier = ref.read(userNotifierProvider);
+        final scanId = await (_session ?? Future.value());
+        await history.addDetection(
+          scanId: scanId,
+          path: path,
+          threatName: threatName,
+          at: _now(),
+          action: DetectionAction.none,
+          source: DetectionSource.behavior,
+          severity: Severity.suspicious,
+        );
+        notifier.show(
+          'Possible ransomware activity',
+          '$files files in ${p.basename(path)} were just rewritten with encrypted-looking content'
+              '${notes > 0 ? ' and a ransom note appeared' : ''}. If you did not do this, disconnect from the '
+              'network and unplug backup drives now, then open KillingTheRats.',
+          tag: 'ransomware',
+          urgent: true,
+        );
       case ProtectionThreat(
         :final path,
         :final threatName,
@@ -272,6 +302,7 @@ class ProtectionController extends Notifier<ProtectionState> {
   }
 
   /// "Quarantine" on a real-time finding the user was only notified about.
+  /// Not offered for behavior alerts, whose path is a folder.
   Future<void> quarantine(DetectionRecord d) => ref
       .read(quarantineServiceProvider)
       .quarantine(path: d.path, threatName: d.threatName, detectionId: d.id)

@@ -1,6 +1,7 @@
 add_executable(hs_core_tests test_core.c)
 target_link_libraries(hs_core_tests PRIVATE hs_core hs_agent_proto)
 target_include_directories(hs_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+hs_stage_certs(hs_core_tests)
 if(HS_CORE_SHARED AND WIN32)
   target_compile_definitions(hs_core_tests PRIVATE HS_CORE_USING_SHARED)
 endif()
@@ -57,7 +58,12 @@ set(HS_TESTS
   scan_threads_same_result
   scan_pause
   scan_cache
-  fullscreen_query)
+  fullscreen_query
+  behavior_classify
+  behavior_tracker
+  watch_ransomware_alert
+  watch_behavior_ignores_archives
+  watch_behavior_off)
 
 foreach(t IN LISTS HS_TESTS)
   add_test(NAME ${t} COMMAND hs_core_tests ${t})

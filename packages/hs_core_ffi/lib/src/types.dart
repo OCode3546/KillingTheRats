@@ -146,7 +146,8 @@ class HsProgress extends HsEvent {
 enum HsDetectionSource {
   clamav,
   yara,
-  hashList;
+  hashList,
+  behavior;
 
   static HsDetectionSource fromCode(int code) => code >= 0 && code < values.length ? values[code] : clamav;
 }
@@ -211,6 +212,9 @@ class HsWatchOptions {
     this.exclusions = const [],
     this.quarantineDir,
     this.reportClean = true,
+    this.behavior = true,
+    this.behaviorThreshold = 0,
+    this.behaviorWindow = Duration.zero,
   });
 
   /// A file is scanned once it stopped changing for this long.
@@ -226,6 +230,15 @@ class HsWatchOptions {
 
   /// Emit [HsWatchClean] for files that were scanned and found clean.
   final bool reportClean;
+
+  /// Ransomware behavior detection ([HsWatchBehavior]).
+  final bool behavior;
+
+  /// Encrypted-looking files that trigger an alert; 0 = core default (20).
+  final int behaviorThreshold;
+
+  /// ... within this long; zero = core default (30 s).
+  final Duration behaviorWindow;
 }
 
 /// Events from a running [HsWatcher].
@@ -263,6 +276,18 @@ class HsWatchThreat extends HsWatchEvent {
   /// Result of the auto-quarantine attempt; null if it was off.
   final HsStatus? quarantineStatus;
   final String? quarantineError;
+}
+
+/// Many files under [path] (a folder) were just rewritten with
+/// encrypted-looking content: possible ransomware. Nothing was moved.
+class HsWatchBehavior extends HsWatchEvent {
+  const HsWatchBehavior(String path, {required this.threatName, required this.files, this.notes = 0})
+    : super(path, 0);
+  final String threatName;
+  final int files;
+
+  /// Ransom notes seen alongside.
+  final int notes;
 }
 
 class HsWatchError extends HsWatchEvent {

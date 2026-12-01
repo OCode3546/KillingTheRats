@@ -17,6 +17,7 @@ String? _str(Object? v) => v is String ? v : null;
 DetectionSource _source(Object? v) => switch (_int(v)) {
   1 => DetectionSource.yara,
   2 => DetectionSource.hashList,
+  3 => DetectionSource.behavior,
   _ => DetectionSource.clamav,
 };
 
@@ -305,6 +306,12 @@ class AgentProtectionService implements ProtectionService {
         source: _source(m['source']),
         severity: _severity(m['severity']),
       ),
+      'behavior' => ProtectionBehavior(
+        path,
+        _str(m['threat']) ?? 'Behavior.Ransomware',
+        files: _int(m['files']),
+        notes: _int(m['notes']),
+      ),
       'error' => ProtectionError(path, _str(m['error']) ?? 'error'),
       _ => ProtectionScanned(path, size),
     };
@@ -325,6 +332,7 @@ class AgentProtectionService implements ProtectionService {
         'max_file_size': config.maxFileSize,
         'settle_ms': config.settle.inMilliseconds,
         'auto_quarantine': config.quarantineDir != null,
+        'behavior': config.ransomwareGuard,
       });
       _running = true;
     } on AgentRequestException catch (e) {

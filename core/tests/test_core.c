@@ -635,6 +635,10 @@ typedef struct {
     uint64_t last_size;
     int      for_path; /* events whose path equals `match` */
     char     match[1024];
+    int      behavior; /* HS_WATCH_BEHAVIOR alerts */
+    char     behavior_path[1024];
+    uint32_t behavior_files, behavior_notes;
+    int      behavior_source, behavior_severity;
 } watch_rec;
 
 static void watch_rec_init(watch_rec *r) {
@@ -657,6 +661,17 @@ static void on_watch(hs_watch_event *ev, void *user) {
         }
     }
     if (ev->type == HS_WATCH_ERROR) r->errors++;
+    if (ev->type == HS_WATCH_BEHAVIOR) {
+        r->behavior++;
+        snprintf(r->behavior_path, sizeof r->behavior_path, "%s", ev->path);
+        r->behavior_files = ev->file_count;
+        r->behavior_notes = ev->note_count;
+        r->behavior_source = ev->source;
+        r->behavior_severity = ev->severity;
+        hs_mutex_unlock(&r->mu);
+        hs_watch_event_free(ev);
+        return;
+    }
     snprintf(r->last_path, sizeof r->last_path, "%s", ev->path);
     r->last_size = ev->size;
     if (r->match[0] && strcmp(ev->path, r->match) == 0) r->for_path++;
@@ -1323,6 +1338,12 @@ static void test_agent_requests(void) {
     CHECK_EQ_INT(r.use_cache, 1);
     CHECK(r.paths[2] == NULL);
     hs_agent_req_free(&r);
+    CHECK_EQ_INT(parse_req("{\"id\":2,\"cmd\":\"watch_start\",\"paths\":[\"" P1 "\"]}", &r), 0);
+    CHECK_EQ_INT(r.behavior, 1);
+    hs_agent_req_free(&r);
+    CHECK_EQ_INT(parse_req("{\"id\":3,\"cmd\":\"watch_start\",\"paths\":[\"" P1 "\"],\"behavior\":false}", &r), 0);
+    CHECK_EQ_INT(r.behavior, 0);
+    hs_agent_req_free(&r);
 
     /* Path validation applies to every list and field. */
     CHECK_EQ_INT(parse_req("{\"id\":5,\"cmd\":\"scan\",\"paths\":[\"" PBAD "\"]}", &r), -1);
@@ -1355,6 +1376,8 @@ static void test_agent_state(void) {
     s.watching = 1;
     s.settle_ms = 1500;
     s.auto_quarantine = 1;
+    CHECK_EQ_INT(s.behavior, 1); /* on unless the app turns it off */
+    s.behavior = 0;
     s.yara_set = 1; /* an empty list: YARA explicitly off */
     char *text = hs_agent_state_encode(&s);
     CHECK(text != NULL);
@@ -1364,6 +1387,7 @@ static void test_agent_state(void) {
     CHECK_EQ_INT(t.nfolders, 2);
     CHECK_EQ_INT(t.settle_ms, 1500);
     CHECK_EQ_INT(t.auto_quarantine, 1);
+    CHECK_EQ_INT(t.behavior, 0);
     CHECK_EQ_INT(t.yara_set, 1);
     CHECK_EQ_INT(t.nyara, 0);
     CHECK_EQ_INT(t.hashes_set, 0);
@@ -1374,6 +1398,7 @@ static void test_agent_state(void) {
     const char *edited = "{\"watch\":{\"folders\":[\"" PBAD "\",\"" P1 "\"]}}";
     CHECK_EQ_INT(hs_agent_state_parse(edited, strlen(edited), &t), 0);
     CHECK_EQ_INT(t.nfolders, 1);
+    CHECK_EQ_INT(t.behavior, 1); /* state files from before Phase 11 */
     hs_agent_state_free(&t);
     CHECK_EQ_INT(hs_agent_state_parse("{oops", 5, &t), -1);
 }
@@ -1626,6 +1651,202 @@ typedef struct {
     void (*fn)(void);
 } test_case;
 
+/* ------------------------------------------------------------ behavior --- */
+
+static void write_random(const char *path, size_t n, const char *header) {
+    unsigned char *buf = (unsigned char *)malloc(n);
+    CHECK(buf != NULL);
+    if (!buf) return;
+    CHECK(hs_plat_random(buf, n) == 0);
+    if (header) memcpy(buf, header, strlen(header));
+    write_file(path, (const char *)buf, n);
+    free(buf);
+}
+
+static void test_behavior_classify(void) {
+    unsigned char rnd[65536], text[65536];
+    CHECK(hs_plat_random(rnd, sizeof rnd) == 0);
+    for (size_t i = 0; i < sizeof text; i++) text[i] = (unsigned char)("the quick brown fox jumps "[i % 26]);
+    CHECK(hs_behavior_entropy(rnd, sizeof rnd) > 7.9);
+    CHECK(hs_behavior_entropy(text, sizeof text) < 5.0);
+    CHECK(hs_behavior_entropy(rnd, 0) == 0.0);
+
+    CHECK(hs_behavior_known_compressed((const unsigned char *)"PK\x03\x04....", 8));
+    CHECK(hs_behavior_known_compressed((const unsigned char *)"\xff\xd8\xff\xe0", 4));
+    CHECK(hs_behavior_known_compressed((const unsigned char *)"\0\0\0\x20" "ftypisom", 12));
+    CHECK(!hs_behavior_known_compressed((const unsigned char *)"\x13\x37\x00\x42", 4));
+
+    CHECK(hs_behavior_is_ransom_ext("/u/Documents/report.docx.locked"));
+    CHECK(hs_behavior_is_ransom_ext("C:\\Users\\a\\photo.JPG.WNCRY"));
+    CHECK(!hs_behavior_is_ransom_ext("/u/Documents/locked.docx"));
+    CHECK(hs_behavior_is_ransom_note("/u/Documents/HOW_TO_DECRYPT_FILES.txt"));
+    CHECK(hs_behavior_is_ransom_note("/u/Documents/_readme.txt"));
+    CHECK(hs_behavior_is_ransom_note("C:\\x\\Restore-Files.html"));
+    CHECK(!hs_behavior_is_ransom_note("/u/Documents/readme.txt"));
+    CHECK(!hs_behavior_is_ransom_note("/u/Documents/decrypt.py"));
+
+    char dir[1100], p[1200];
+    case_dir(dir, sizeof dir, "behavior_classify");
+    struct { const char *name; size_t size; const char *header; int want; } cases[] = {
+        { "blob.docx", 32768, NULL, HS_BH_ENCRYPTED },       /* random, no format header */
+        { "archive.zip", 32768, "PK\x03\x04", HS_BH_NONE }, /* compressed on purpose */
+        { "tiny.bin", 1000, NULL, HS_BH_NONE },               /* too small to judge */
+        { "a.pdf.locked", 10, NULL, HS_BH_RANSOM_EXT },
+        { "HOW_TO_DECRYPT.txt", 10, NULL, HS_BH_NOTE },
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        path_join(p, sizeof p, dir, cases[i].name);
+        write_random(p, cases[i].size, cases[i].header);
+        int fd = -1;
+        CHECK(hs_plat_open_read(p, &fd) == 0);
+        CHECK_EQ_INT(hs_behavior_classify(p, fd, cases[i].size), cases[i].want);
+        hs_plat_close(fd);
+    }
+    path_join(p, sizeof p, dir, "notes.txt");
+    write_file(p, (const char *)text, sizeof text);
+    int fd = -1;
+    CHECK(hs_plat_open_read(p, &fd) == 0);
+    CHECK_EQ_INT(hs_behavior_classify(p, fd, sizeof text), HS_BH_NONE);
+    hs_plat_close(fd);
+    /* git objects are zlib streams written in bulk: never counted */
+    CHECK_EQ_INT(hs_behavior_classify("/r/.git/objects/ab/cdef.locked", -1, 0), HS_BH_NONE);
+}
+
+static void test_behavior_tracker(void) {
+    char path[64], *dir = NULL;
+    uint32_t files = 0;
+    int notes = 0;
+
+    hs_behavior *b = hs_behavior_new(10, 5000);
+    CHECK(b != NULL);
+    for (int i = 0; i < 9; i++) {
+        snprintf(path, sizeof path, "/home/u/Docs/sub%d/f%d.bin", i % 2, i);
+        CHECK_EQ_INT(hs_behavior_record(b, path, HS_BH_ENCRYPTED, 1000 + (uint64_t)i, &dir, &files, &notes), 0);
+    }
+    /* the same file again does not count twice */
+    CHECK_EQ_INT(hs_behavior_record(b, "/home/u/Docs/sub0/f0.bin", HS_BH_ENCRYPTED, 1100, &dir, &files, &notes), 0);
+    CHECK_EQ_INT(hs_behavior_record(b, "/home/u/Docs/f9.bin.locked", HS_BH_RANSOM_EXT, 1200, &dir, &files, &notes), 1);
+    CHECK(dir != NULL && strcmp(dir, "/home/u/Docs") == 0);
+    CHECK_EQ_INT((int)files, 10);
+    CHECK_EQ_INT(notes, 0);
+    free(dir);
+    dir = NULL;
+    /* cooldown: an ongoing attack does not alert again right away */
+    for (int i = 0; i < 20; i++) {
+        snprintf(path, sizeof path, "/home/u/Docs/g%d.bin", i);
+        CHECK_EQ_INT(hs_behavior_record(b, path, HS_BH_ENCRYPTED, 2000 + (uint64_t)i, &dir, &files, &notes), 0);
+    }
+    hs_behavior_free(b);
+
+    /* old sightings fall out of the window */
+    b = hs_behavior_new(5, 1000);
+    for (int i = 0; i < 4; i++) {
+        snprintf(path, sizeof path, "/d/a%d", i);
+        hs_behavior_record(b, path, HS_BH_ENCRYPTED, 0, &dir, &files, &notes);
+    }
+    CHECK_EQ_INT(hs_behavior_record(b, "/d/a4", HS_BH_ENCRYPTED, 5000, &dir, &files, &notes), 0);
+    hs_behavior_free(b);
+
+    /* a ransom note lowers the bar to a quarter of the threshold (min 3) */
+    b = hs_behavior_new(20, 30000);
+    CHECK_EQ_INT(hs_behavior_record(b, "/d/x/HOW_TO_DECRYPT.txt", HS_BH_NOTE, 0, &dir, &files, &notes), 0);
+    for (int i = 0; i < 4; i++) {
+        snprintf(path, sizeof path, "/d/x/f%d", i);
+        CHECK_EQ_INT(hs_behavior_record(b, path, HS_BH_ENCRYPTED, 10, &dir, &files, &notes), 0);
+    }
+    CHECK_EQ_INT(hs_behavior_record(b, "/d/x/f4", HS_BH_ENCRYPTED, 10, &dir, &files, &notes), 1);
+    CHECK(dir != NULL && strcmp(dir, "/d/x") == 0);
+    CHECK_EQ_INT(notes, 1);
+    free(dir);
+    hs_behavior_free(b);
+}
+
+static hs_watcher *start_behavior_watch(const char *dir, watch_rec *r, uint32_t threshold) {
+    hs_watch_opts o;
+    hs_watch_opts_init(&o);
+    o.settle_ms = 300;
+    o.report_clean = 0;
+    o.behavior_threshold = threshold;
+    const char *paths[] = { dir };
+    hs_watcher *w = NULL;
+    if (hs_watch_start(engine(), paths, 1, &o, on_watch, r, &w) != HS_OK) return NULL;
+    hs_plat_sleep_ms(300);
+    return w;
+}
+
+static void test_watch_ransomware_alert(void) {
+    char dir[1100], sub[1200], p[1300], name[64];
+    case_dir(dir, sizeof dir, "watch_ransom");
+    canon(dir, sizeof dir);
+    path_join(sub, sizeof sub, dir, "Photos");
+    make_dir(sub);
+    watch_rec r;
+    watch_rec_init(&r);
+    hs_watcher *w = start_behavior_watch(dir, &r, 0); /* default threshold: 20 */
+    CHECK(w != NULL);
+    for (int i = 0; i < 30; i++) {
+        snprintf(name, sizeof name, "IMG_%04d.jpg", i);
+        path_join(p, sizeof p, sub, name);
+        write_random(p, 16384, NULL); /* "encrypted": no JPEG header any more */
+    }
+    int ok = wait_for(&r, &r.behavior, 1, 8000);
+    hs_plat_sleep_ms(1000); /* the rest of the batch must not alert again */
+    hs_watch_stop(w);
+    CHECK(ok);
+    CHECK_EQ_INT(r.behavior, 1);
+    CHECK(strcmp(r.behavior_path, sub) == 0);
+    CHECK(r.behavior_files >= 20);
+    CHECK_EQ_INT(r.behavior_source, HS_SOURCE_BEHAVIOR);
+    CHECK_EQ_INT(r.behavior_severity, HS_SEVERITY_SUSPICIOUS);
+    CHECK(file_exists(p)); /* nothing is moved */
+}
+
+static void test_watch_behavior_ignores_archives(void) {
+    char dir[1100], p[1200], name[64];
+    case_dir(dir, sizeof dir, "watch_archives");
+    canon(dir, sizeof dir);
+    watch_rec r;
+    watch_rec_init(&r);
+    hs_watcher *w = start_behavior_watch(dir, &r, 5);
+    CHECK(w != NULL);
+    for (int i = 0; i < 20; i++) {
+        snprintf(name, sizeof name, "photo%d.jpg", i);
+        path_join(p, sizeof p, dir, name);
+        write_random(p, 16384, "\xff\xd8\xff\xe0");
+        snprintf(name, sizeof name, "bundle%d.zip", i);
+        path_join(p, sizeof p, dir, name);
+        write_random(p, 16384, "PK\x03\x04");
+    }
+    hs_plat_sleep_ms(2500);
+    hs_watch_stop(w);
+    CHECK_EQ_INT(r.behavior, 0);
+}
+
+static void test_watch_behavior_off(void) {
+    char dir[1100], p[1200], name[64];
+    case_dir(dir, sizeof dir, "watch_behavior_off");
+    canon(dir, sizeof dir);
+    watch_rec r;
+    watch_rec_init(&r);
+    hs_watch_opts o;
+    hs_watch_opts_init(&o);
+    o.settle_ms = 300;
+    o.behavior = 0;
+    o.behavior_threshold = 3;
+    const char *paths[] = { dir };
+    hs_watcher *w = NULL;
+    CHECK_EQ_INT(hs_watch_start(engine(), paths, 1, &o, on_watch, &r, &w), HS_OK);
+    hs_plat_sleep_ms(300);
+    for (int i = 0; i < 6; i++) {
+        snprintf(name, sizeof name, "f%d.locked", i);
+        path_join(p, sizeof p, dir, name);
+        write_random(p, 8192, NULL);
+    }
+    hs_plat_sleep_ms(2000);
+    hs_watch_stop(w);
+    CHECK_EQ_INT(r.behavior, 0);
+}
+
 static const test_case TESTS[] = {
     { "version", test_version },
     { "sha256", test_sha256 },
@@ -1673,6 +1894,11 @@ static const test_case TESTS[] = {
     { "scan_pause", test_scan_pause },
     { "scan_cache", test_scan_cache },
     { "fullscreen_query", test_fullscreen_query },
+    { "behavior_classify", test_behavior_classify },
+    { "behavior_tracker", test_behavior_tracker },
+    { "watch_ransomware_alert", test_watch_ransomware_alert },
+    { "watch_behavior_ignores_archives", test_watch_behavior_ignores_archives },
+    { "watch_behavior_off", test_watch_behavior_off },
 };
 
 int main(int argc, char **argv) {

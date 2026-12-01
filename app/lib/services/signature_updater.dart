@@ -68,6 +68,20 @@ class FreshclamUpdater implements SignatureUpdater {
     ];
   }
 
+  /// ClamAV's certs folder shipped with the app (database signature root CA),
+  /// passed to freshclam ≥ 1.5 as `CVD_CERTS_DIR`. Null: freshclam's default.
+  String? certsDir() {
+    final exeDir = p.dirname(Platform.resolvedExecutable);
+    for (final c in [
+      ?_env['HS_CLAMAV_CERTS'],
+      p.join(exeDir, 'certs'), // Windows
+      p.join(exeDir, '..', 'Resources', 'certs'), // macOS bundle
+    ]) {
+      if (Directory(c).existsSync()) return p.normalize(c);
+    }
+    return null;
+  }
+
   String? locate() {
     if (_executable != null) return _executable;
     for (final c in candidates()) {
@@ -88,7 +102,12 @@ class FreshclamUpdater implements SignatureUpdater {
 
     final Process proc;
     try {
-      proc = await Process.start(exe, ['--config-file=$configFile', '--datadir=${paths.signatures}', '--stdout']);
+      final certs = certsDir();
+      proc = await Process.start(
+        exe,
+        ['--config-file=$configFile', '--datadir=${paths.signatures}', '--stdout'],
+        environment: {'CVD_CERTS_DIR': ?certs},
+      );
     } on ProcessException catch (e) {
       return UpdateOutcome.failure('Could not start freshclam: ${e.message}');
     }

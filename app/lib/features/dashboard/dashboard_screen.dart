@@ -534,12 +534,15 @@ class _RealtimeDetectionRowState extends ConsumerState<RealtimeDetectionRow> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${p.basename(d.path)} · ${d.label}',
+                  d.isBehavior
+                      ? 'Possible ransomware activity in ${p.basename(d.path)}'
+                      : '${p.basename(d.path)} · ${d.label}',
                   style: context.text.bodyMedium,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${formatRelative(d.detectedAt, widget.now)} · ${p.dirname(d.path)}',
+                  '${formatRelative(d.detectedAt, widget.now)} · '
+                  '${d.isBehavior ? d.path : p.dirname(d.path)}',
                   style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -550,7 +553,11 @@ class _RealtimeDetectionRowState extends ConsumerState<RealtimeDetectionRow> {
           ),
           if (d.action == DetectionAction.none) ...[
             if (_busy) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            TextButton(onPressed: _busy ? null : () => _run(() => ctrl.quarantine(d)), child: const Text('Quarantine')),
+            if (!d.isBehavior)
+              TextButton(
+                onPressed: _busy ? null : () => _run(() => ctrl.quarantine(d)),
+                child: const Text('Quarantine'),
+              ),
             TextButton(onPressed: _busy ? null : () => _run(() => ctrl.ignore(d)), child: const Text('Ignore')),
           ] else
             Text(label, style: context.text.labelMedium?.copyWith(color: color)),

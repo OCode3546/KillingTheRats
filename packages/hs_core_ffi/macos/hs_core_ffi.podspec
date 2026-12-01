@@ -17,6 +17,10 @@ hs_prefix = lambda do |env, formula|
   found
 end
 
+# Flutter installs plugins through a symlink (Flutter/ephemeral/.symlinks), so
+# paths relative to PODS_TARGET_SRCROOT would leave the repository. Resolve the
+# real location of core/ here instead.
+core    = File.expand_path('../../../core', File.realpath(File.dirname(__FILE__)))
 clamav  = hs_prefix.call('CLAMAV_ROOT', 'clamav')
 openssl = hs_prefix.call('OPENSSL_ROOT', 'openssl')
 # YARA is optional (Phase 7): without it the YARA layer reports "unsupported".
@@ -45,8 +49,8 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES',
     'GCC_C_LANGUAGE_STANDARD' => 'gnu11',
     'HEADER_SEARCH_PATHS' => [
-      '"$(PODS_TARGET_SRCROOT)/../../../core/include"',
-      '"$(PODS_TARGET_SRCROOT)/../../../core/src"',
+      "\"#{core}/include\"",
+      "\"#{core}/src\"",
       "\"#{clamav}/include\"",
       "\"#{openssl}/include\"",
       (yara ? "\"#{yara}/include\"" : nil),

@@ -186,7 +186,7 @@ void main() {
       await pumpApp(tester, deps: deps, initialLocation: Routes.protection);
       await settleDb(tester);
       expect(find.text('Real-time protection'), findsWidgets);
-      expect(find.byType(Switch), findsOneWidget);
+      expect(find.byType(Switch), findsNWidgets(2)); // protection on/off and the ransomware guard
 
       await tester.tap(find.text('Add folder…'));
       await settleDb(tester);
@@ -196,7 +196,7 @@ void main() {
       expect(saved!.watchedFolders, ['/Users/test/Downloads', '/Users/test/Desktop', '/Users/test/Inbox']);
       expect(saved.protectionAction, ProtectionAction.quarantine);
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await settleDb(tester);
       expect(find.textContaining('Off. New files are only checked'), findsOneWidget);
       expect(deps.protection.isRunning, isFalse);

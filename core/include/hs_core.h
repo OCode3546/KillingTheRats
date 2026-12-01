@@ -86,7 +86,8 @@ typedef struct {
 typedef enum {
     HS_SOURCE_CLAMAV = 0,
     HS_SOURCE_YARA,
-    HS_SOURCE_HASHLIST
+    HS_SOURCE_HASHLIST,
+    HS_SOURCE_BEHAVIOR   /* real-time protection saw ransomware-like activity (Phase 11) */
 } hs_detection_source;
 
 /* THREAT: known malware. SUSPICIOUS: needs the user's judgment (YARA rules
@@ -165,7 +166,9 @@ typedef struct hs_watcher hs_watcher;
 typedef enum {
     HS_WATCH_CLEAN = 0,  /* scanned, nothing found (only with report_clean) */
     HS_WATCH_THREAT,
-    HS_WATCH_ERROR       /* the file could not be scanned */
+    HS_WATCH_ERROR,      /* the file could not be scanned */
+    HS_WATCH_BEHAVIOR    /* many files in `path` (a folder) were just rewritten
+                          * with encrypted-looking content: possible ransomware */
 } hs_watch_event_type;
 
 /* Heap-allocated; the receiver owns it and must call hs_watch_event_free(). */
@@ -181,6 +184,8 @@ typedef struct {
     uint64_t  size;
     int       source;            /* THREAT: hs_detection_source */
     int       severity;          /* THREAT: hs_severity; suspicious files are never auto-quarantined */
+    uint32_t  file_count;        /* BEHAVIOR: encrypted-looking files in the window */
+    uint32_t  note_count;        /* BEHAVIOR: ransom notes in the window */
 } hs_watch_event;
 
 /* Called from a watcher thread. Must not block for long and must not call
@@ -194,13 +199,19 @@ typedef struct {
     const char  **exclusions;     /* NULL-terminated path prefixes, may be NULL */
     const char   *quarantine_dir; /* non-NULL: quarantine threats right away */
     int           report_clean;   /* default 1: emit HS_WATCH_CLEAN events */
+    int           behavior;       /* default 1: ransomware behavior detection (HS_WATCH_BEHAVIOR) */
+    uint32_t      behavior_threshold; /* encrypted-looking files that trigger it; default 20, min 3 */
+    uint32_t      behavior_window_ms; /* ... within this long; default 30000 */
 } hs_watch_opts;
 
 HS_API void        hs_watch_opts_init(hs_watch_opts *opts);
 /* Watches `paths` (existing folders, recursively) and scans new or changed
  * files after they settle. Temporary download files (.crdownload, .part,
  * .download, ...) are ignored until renamed. npaths may be 0 (only
- * hs_watch_notify). Returns HS_ERR_UNSUPPORTED where the OS has no watcher
+ * hs_watch_notify). With opts->behavior, settled files are also checked for
+ * ransomware-like changes (encrypted-looking content, ransomware extensions,
+ * ransom notes) and one HS_WATCH_BEHAVIOR event is raised when too many show
+ * up within the window; the files themselves are not touched. Returns HS_ERR_UNSUPPORTED where the OS has no watcher
  * implementation and HS_ERR_NOT_FOUND if a folder doesn't exist. */
 HS_API hs_status   hs_watch_start(hs_engine *e, const char **paths, int npaths,
                                   const hs_watch_opts *opts, hs_watch_cb cb, void *user,

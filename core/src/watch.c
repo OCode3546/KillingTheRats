@@ -54,6 +54,7 @@ struct hs_watcher {
     int            report_clean;
     char         **exclusions; /* NULL-terminated copy */
     char          *vault;
+    hs_behavior   *bh;         /* NULL when behavior detection is off; guarded by mu */
 
     hs_plat_watch *pw;
     hs_mutex       mu;
@@ -272,6 +273,19 @@ static hs_watch_event *new_event(int type, const char *path, uint64_t size) {
 
 static char *dup_or_null(const char *s) { return s ? hs_strdup(s) : NULL; }
 
+/* Ransomware behavior: what the settled file looks like (behavior.c). Uses
+ * its own descriptor because pread moves the file pointer on Windows. */
+static int classify_one(const hs_watcher *w, const char *path, const hs_plat_stat *st) {
+    if (!w->bh || !st->exists || !st->is_regular || st->is_link || st->is_cloud) return HS_BH_NONE;
+    int kind = hs_behavior_classify(path, -1, st->size); /* name checks */
+    if (kind != HS_BH_NONE) return kind;
+    int fd = -1;
+    if (hs_plat_open_read(path, &fd) != 0) return HS_BH_NONE;
+    kind = hs_behavior_classify(path, fd, st->size);
+    hs_plat_close(fd);
+    return kind;
+}
+
 /* Scans one file. Returns the event to deliver (or NULL) and sets *gone when
  * the file was moved into the vault. */
 static hs_watch_event *scan_one(hs_watcher *w, const char *path, const hs_plat_stat *st, int *gone) {
@@ -342,11 +356,14 @@ static void worker_main(void *arg) {
         uint32_t h = e->hash;
         hs_mutex_unlock(&w->mu);
 
-        hs_watch_event *ev = NULL;
+        hs_watch_event *ev = NULL, *alert = NULL;
         hs_plat_stat st;
-        int gone = 0;
+        int gone = 0, kind = HS_BH_NONE;
         memset(&st, 0, sizeof st);
-        if (path && hs_plat_lstat_path(path, &st) == 0) ev = scan_one(w, path, &st, &gone);
+        if (path && hs_plat_lstat_path(path, &st) == 0) {
+            kind = classify_one(w, path, &st); /* before a threat is moved into the vault */
+            ev = scan_one(w, path, &st, &gone);
+        }
 
         hs_mutex_lock(&w->mu);
         entry *cur = path ? find(w, path, h) : NULL;
@@ -367,9 +384,26 @@ static void worker_main(void *arg) {
                 cur->done_ms = now;
             }
         }
+        char *dir = NULL;
+        uint32_t nfiles = 0;
+        int nnotes = 0;
+        if (kind != HS_BH_NONE && w->bh &&
+            hs_behavior_record(w->bh, path, kind, hs_plat_now_ms(), &dir, &nfiles, &nnotes)) {
+            alert = new_event(HS_WATCH_BEHAVIOR, dir ? dir : path, 0);
+            if (alert) {
+                alert->threat_name = hs_strdup(nnotes ? "Behavior.Ransomware.EncryptionWithNote"
+                                                      : "Behavior.Ransomware.MassEncryption");
+                alert->source = HS_SOURCE_BEHAVIOR;
+                alert->severity = HS_SEVERITY_SUSPICIOUS;
+                alert->file_count = nfiles;
+                alert->note_count = (uint32_t)nnotes;
+            }
+        }
+        free(dir);
         hs_mutex_unlock(&w->mu);
 
         if (ev) w->cb(ev, w->user); /* the receiver owns ev */
+        if (alert) w->cb(alert, w->user);
         free(path);
         hs_mutex_lock(&w->mu);
     }
@@ -384,6 +418,9 @@ void hs_watch_opts_init(hs_watch_opts *opts) {
     opts->settle_ms = DEFAULT_SETTLE;
     opts->threads = 2;
     opts->report_clean = 1;
+    opts->behavior = 1;
+    opts->behavior_threshold = 20;
+    opts->behavior_window_ms = 30000;
 }
 
 static void free_watcher(hs_watcher *w) {
@@ -401,6 +438,7 @@ static void free_watcher(hs_watcher *w) {
         free(w->exclusions);
     }
     free(w->vault);
+    hs_behavior_free(w->bh);
     hs_cond_destroy(&w->cv_work);
     hs_cond_destroy(&w->cv_timer);
     hs_mutex_destroy(&w->mu);
@@ -460,6 +498,11 @@ hs_status hs_watch_start(hs_engine *e, const char **paths, int npaths, const hs_
             w->exclusions[i] = hs_strdup(opts->exclusions[i]);
             oom |= !w->exclusions[i];
         }
+    }
+    if (opts->behavior) {
+        w->bh = hs_behavior_new(opts->behavior_threshold ? opts->behavior_threshold : 20,
+                                opts->behavior_window_ms ? opts->behavior_window_ms : 30000);
+        oom |= !w->bh;
     }
     if (oom) {
         free_watcher(w);

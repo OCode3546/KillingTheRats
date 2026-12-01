@@ -85,7 +85,8 @@ enum DetectionSource {
   yara('yara', 'YARA rule'),
   hashList('hashlist', 'Hash list'),
   virusTotal('virustotal', 'VirusTotal'),
-  heuristic('heuristic', 'Heuristic');
+  heuristic('heuristic', 'Heuristic'),
+  behavior('behavior', 'Behavior');
 
   const DetectionSource(this.dbName, this.label);
   final String dbName;

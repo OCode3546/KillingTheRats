@@ -477,7 +477,10 @@ static void on_watch(hs_watch_event *ev, void *user) {
     hs_jw_init(&w);
     hs_jw_obj_begin(&w);
     hs_jw_str(&w, "evt", "watch");
-    hs_jw_str(&w, "type", ev->type == HS_WATCH_THREAT ? "threat" : ev->type == HS_WATCH_ERROR ? "error" : "clean");
+    hs_jw_str(&w, "type", ev->type == HS_WATCH_THREAT     ? "threat"
+                          : ev->type == HS_WATCH_ERROR    ? "error"
+                          : ev->type == HS_WATCH_BEHAVIOR ? "behavior"
+                                                          : "clean");
     hs_jw_str(&w, "path", ev->path);
     hs_jw_uint(&w, "size", ev->size);
     if (ev->type == HS_WATCH_THREAT) {
@@ -489,6 +492,15 @@ static void on_watch(hs_watch_event *ev, void *user) {
         hs_jw_int(&w, "qstatus", ev->quarantine_status);
         log_msg("watch: %s in %s%s%s", ev->threat_name ? ev->threat_name : "?", ev->path ? ev->path : "?",
                 ev->vault_name ? " -> quarantined as " : "", ev->vault_name ? ev->vault_name : "");
+    }
+    if (ev->type == HS_WATCH_BEHAVIOR) {
+        hs_jw_str(&w, "threat", ev->threat_name);
+        hs_jw_int(&w, "source", ev->source);
+        hs_jw_int(&w, "severity", ev->severity);
+        hs_jw_uint(&w, "files", ev->file_count);
+        hs_jw_uint(&w, "notes", ev->note_count);
+        log_msg("watch: %s in %s (%u files, %u notes)", ev->threat_name ? ev->threat_name : "?",
+                ev->path ? ev->path : "?", ev->file_count, ev->note_count);
     }
     if (ev->error_message) hs_jw_str(&w, "error", ev->error_message);
     if (ev->type == HS_WATCH_ERROR) hs_jw_int(&w, "code", ev->error_code);
@@ -510,6 +522,7 @@ static hs_status start_watcher_locked(void) {
     if (g.state.settle_ms) o.settle_ms = g.state.settle_ms;
     o.max_file_size = g.state.max_file_size;
     o.quarantine_dir = g.state.auto_quarantine ? g.vault_dir : NULL;
+    o.behavior = g.state.behavior;
     const char **excl = (const char **)calloc((size_t)g.state.nexclusions + 1, sizeof *excl);
     if (!excl) return HS_ERR_NOMEM;
     for (int i = 0; i < g.state.nexclusions; i++) excl[i] = g.state.exclusions[i];
@@ -763,6 +776,7 @@ static void run_op(hs_agent_req *q) {
         g.state.max_file_size = q->max_file_size;
         g.state.settle_ms = q->settle_ms;
         g.state.auto_quarantine = q->auto_quarantine;
+        g.state.behavior = q->behavior;
         hs_status st = rc ? HS_ERR_NOMEM : start_watcher_locked();
         if (st != HS_OK) g.state.watching = 0;
         save_state_locked();

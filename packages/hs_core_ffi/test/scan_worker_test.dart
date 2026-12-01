@@ -6,6 +6,7 @@
 // Skipped when HS_CORE_LIB is not set.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hs_core_ffi/hs_core_ffi.dart';
@@ -201,6 +202,33 @@ void main() {
       w.notify(g.path);
       await Future<void>.delayed(const Duration(seconds: 2));
       expect(events.where((e) => e.path == g.path), hasLength(1));
+      await sub.cancel();
+      await w.stop();
+    }, skip: skip);
+
+    test('many files rewritten with random bytes raise one behavior alert', () async {
+      final dir = await realDir('watchRansom');
+      final w = worker.watch([
+        dir.path,
+      ], options: const HsWatchOptions(settle: Duration(milliseconds: 300), reportClean: false, behaviorThreshold: 8));
+      final alerts = <HsWatchBehavior>[];
+      final sub = w.events.listen((e) {
+        if (e is HsWatchBehavior) alerts.add(e);
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      final rnd = Random.secure();
+      for (var i = 0; i < 12; i++) {
+        File('${dir.path}/doc$i.docx').writeAsBytesSync(List.generate(8192, (_) => rnd.nextInt(256)));
+      }
+      File('${dir.path}/HOW_TO_DECRYPT.txt').writeAsStringSync('pay up');
+      for (var t = 0; t < 50 && alerts.isEmpty; t++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(alerts, hasLength(1));
+      expect(alerts.single.path, dir.path);
+      expect(alerts.single.files, greaterThanOrEqualTo(3));
+      expect(alerts.single.threatName, startsWith('Behavior.Ransomware'));
       await sub.cancel();
       await w.stop();
     }, skip: skip);

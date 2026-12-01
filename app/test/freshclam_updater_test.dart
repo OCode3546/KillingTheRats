@@ -59,6 +59,18 @@ void main() {
     expect(b.error, contains('internet connection'));
   });
 
+  test('a bundled certs folder is passed as CVD_CERTS_DIR', () async {
+    final certs = await Directory('${tmp.path}/certs').create();
+    final f = File('${tmp.path}/freshclam')
+      ..writeAsStringSync('#!/bin/sh\necho "\$CVD_CERTS_DIR" > "${tmp.path}/env.txt"\nexit 0\n');
+    Process.runSync('chmod', ['+x', f.path]);
+    final u = FreshclamUpdater(paths, executable: f.path, environment: {'HS_CLAMAV_CERTS': certs.path});
+    expect(u.certsDir(), certs.path);
+    await u.run();
+    expect(File('${tmp.path}/env.txt').readAsStringSync().trim(), certs.path);
+    expect(FreshclamUpdater(paths, environment: const {}).certsDir(), isNull);
+  });
+
   test('a missing binary is reported', () async {
     final r = await FreshclamUpdater(paths, executable: '${tmp.path}/nope').run();
     expect(r.ok, isFalse);

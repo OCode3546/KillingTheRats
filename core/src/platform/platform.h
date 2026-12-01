@@ -26,6 +26,8 @@ const char *hs_plat_strerror(int code);        /* thread-unsafe text is fine for
 
 void     hs_plat_sleep_ms(uint32_t ms);
 int      hs_plat_cpu_count(void);
+/* Folder of the running executable (UTF-8, malloc'd), NULL if unknown. */
+char    *hs_plat_exe_dir(void);
 /* Background (low) CPU and I/O priority for the calling thread; 0 restores. */
 void     hs_plat_thread_background(int on);
 /* 1 full-screen app in front, 0 no, -1 unknown (display_*.c). */

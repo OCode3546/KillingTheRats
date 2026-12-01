@@ -35,6 +35,15 @@ if(NOT _hs_freshclam)
   message(WARNING "freshclam.exe not found under CLAMAV_ROOT; signature updates will look for it at runtime.")
 endif()
 
+# ClamAV's certs folder (database signature root certificate) next to the
+# app, where libclamav, freshclam and hs-agent look for it.
+if(HS_CLAMAV_CERTS_PARENT)
+  # Relative: resolved against the app bundle prefix at install time.
+  install(DIRECTORY "${HS_CLAMAV_CERTS_PARENT}/certs" DESTINATION . COMPONENT Runtime)
+else()
+  message(WARNING "ClamAV certs folder not found under CLAMAV_ROOT; signature loading may fail.")
+endif()
+
 set(hs_core_ffi_bundled_libraries
   $<TARGET_FILE:hs_core>
   $<TARGET_FILE:hs-agent>

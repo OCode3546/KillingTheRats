@@ -71,6 +71,11 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
     final a = widget.args;
     if (a == null) return;
     _sha = a.sha256;
+    if (a.source == DetectionSource.behavior) {
+      // A ransomware behavior alert names a folder; there is no file to hash.
+      _exists = Directory(a.path).existsSync();
+      return;
+    }
     try {
       final f = File(a.path);
       _exists = f.existsSync();
@@ -108,6 +113,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
       );
     }
     final info = ThreatInfo.parse(a.threatName);
+    if (a.source == DetectionSource.behavior) return _behavior(context, a, info);
     final suspicious = a.severity == Severity.suspicious;
     final openUrl = ref.read(openUrlProvider);
     final color = info.isTest
@@ -213,6 +219,96 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Phase 11 ransomware alert: a folder, what to do now, no file actions.
+  Widget _behavior(BuildContext context, ThreatDetailsArgs a, ThreatInfo info) {
+    const steps = [
+      'If you did not just encrypt, compress or convert these files yourself, act now.',
+      'Disconnect from the internet (Wi-Fi off, cable out) and unplug backup drives so they stay safe.',
+      'Save your work and quit apps you do not recognise; then restart the computer.',
+      'Run a Full Scan. Restore damaged files from a backup taken before the alert, not from synced copies.',
+    ];
+    return PageFrame(
+      title: 'Possible ransomware activity',
+      subtitle: 'Suspicious activity · needs your judgment',
+      actions: [
+        OutlinedButton.icon(
+          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.history),
+          icon: const Icon(Icons.arrow_back, size: 18),
+          label: const Text('Back'),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_clock_outlined, color: context.status.danger, size: 32),
+                  const SizedBox(width: Space.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('What this means', style: context.text.titleMedium),
+                        const SizedBox(height: Space.s),
+                        Text(info.summary, style: context.text.bodyMedium),
+                        const SizedBox(height: Space.m),
+                        Wrap(
+                          spacing: Space.s,
+                          runSpacing: Space.s,
+                          children: [
+                            if (info.category != null) Chip(label: Text(info.category!)),
+                            Chip(label: Text('Found by ${a.source.label}')),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.l),
+          SettingsSection(
+            title: 'What to do now',
+            children: [
+              for (final (i, s) in steps.indexed)
+                ListTile(
+                  leading: CircleAvatar(radius: 12, child: Text('${i + 1}', style: context.text.labelSmall)),
+                  title: Text(s, style: context.text.bodyMedium),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.l),
+          SettingsSection(
+            title: 'Folder',
+            children: [
+              InfoRow(label: 'Folder', value: a.path, selectable: true),
+              InfoRow(label: 'Detection', value: a.threatName, selectable: true),
+              if (a.status != null) InfoRow(label: 'Status', value: a.status!),
+              if (a.detectedAt != null) InfoRow(label: 'Detected', value: formatDateTime(a.detectedAt!)),
+            ],
+          ),
+          if (_exists) ...[
+            const SizedBox(height: Space.l),
+            Wrap(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => ref.read(openFolderProvider)(a.path),
+                  icon: const Icon(Icons.folder_open, size: 18),
+                  label: Text(Platform.isMacOS ? 'Open in Finder' : 'Open folder'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
