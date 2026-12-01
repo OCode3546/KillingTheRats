@@ -1,0 +1,7 @@
+# Bundled YARA rules are checked byte for byte against MANIFEST.sha256, so
+# their line endings must never change on checkout (core.autocrlf on Windows).
+rules/yara/*.yar -text
+rules/yara/MANIFEST.sha256 -text
+
+# Shell scripts run on macOS/Linux and in Git Bash.
+*.sh text eol=lf

@@ -29,9 +29,9 @@
 
 typedef enum { ST_PENDING, ST_QUEUED, ST_SCANNING, ST_DONE } entry_state;
 
-typedef struct entry {
-    struct entry *next;  /* hash chain */
-    struct entry *qnext; /* scan queue */
+typedef struct watch_entry {
+    struct watch_entry *next;  /* hash chain */
+    struct watch_entry *qnext; /* scan queue */
     char         *path;
     uint32_t      hash;
     entry_state   state;
@@ -43,7 +43,7 @@ typedef struct entry {
     int           scanned_valid;
     uint64_t      scanned_size, scanned_mtime;
     uint64_t      done_ms;
-} entry;
+} watch_entry;
 
 struct hs_watcher {
     hs_engine     *e;
@@ -60,8 +60,8 @@ struct hs_watcher {
     hs_mutex       mu;
     hs_cond        cv_timer;
     hs_cond        cv_work;
-    entry         *buckets[BUCKETS];
-    entry         *qhead, *qtail;
+    watch_entry         *buckets[BUCKETS];
+    watch_entry         *qhead, *qtail;
     int            stop;
 
     hs_thread      timer;
@@ -125,22 +125,22 @@ static uint32_t fnv1a(const char *s) {
 }
 
 /* Caller holds w->mu. */
-static entry *find(hs_watcher *w, const char *path, uint32_t h) {
-    for (entry *it = w->buckets[h % BUCKETS]; it; it = it->next) {
+static watch_entry *find(hs_watcher *w, const char *path, uint32_t h) {
+    for (watch_entry *it = w->buckets[h % BUCKETS]; it; it = it->next) {
         if (it->hash == h && strcmp(it->path, path) == 0) return it;
     }
     return NULL;
 }
 
-static void unlink_entry(hs_watcher *w, entry *e) {
-    entry **pp = &w->buckets[e->hash % BUCKETS];
+static void unlink_entry(hs_watcher *w, watch_entry *e) {
+    watch_entry **pp = &w->buckets[e->hash % BUCKETS];
     while (*pp && *pp != e) pp = &(*pp)->next;
     if (*pp) *pp = e->next;
     free(e->path);
     free(e);
 }
 
-static void enqueue(hs_watcher *w, entry *e) {
+static void enqueue(hs_watcher *w, watch_entry *e) {
     e->state = ST_QUEUED;
     e->qnext = NULL;
     if (w->qtail) w->qtail->qnext = e;
@@ -155,9 +155,9 @@ static void on_path(hs_watcher *w, const char *path) {
     uint64_t now = hs_plat_now_ms();
     hs_mutex_lock(&w->mu);
     if (!w->stop) {
-        entry *e = find(w, path, h);
+        watch_entry *e = find(w, path, h);
         if (!e) {
-            e = (entry *)calloc(1, sizeof *e);
+            e = (watch_entry *)calloc(1, sizeof *e);
             if (e) e->path = hs_strdup(path);
             if (e && e->path) {
                 e->hash = h;
@@ -201,7 +201,7 @@ static void timer_main(void *arg) {
         /* Collect pending paths that had no event in the last tick. */
         int n = 0;
         for (uint32_t b = 0; b < BUCKETS && n < MAX_PER_TICK; b++) {
-            for (entry *e = w->buckets[b]; e && n < MAX_PER_TICK; e = e->next) {
+            for (watch_entry *e = w->buckets[b]; e && n < MAX_PER_TICK; e = e->next) {
                 if (e->state == ST_PENDING && now - e->last_event_ms >= TICK_MS) {
                     char *copy = hs_strdup(e->path);
                     if (copy) batch[n++] = copy;
@@ -216,7 +216,7 @@ static void timer_main(void *arg) {
             uint32_t h = fnv1a(batch[i]);
             now = hs_plat_now_ms();
             hs_mutex_lock(&w->mu);
-            entry *e = find(w, batch[i], h);
+            watch_entry *e = find(w, batch[i], h);
             if (e && e->state == ST_PENDING) {
                 if (err != 0 || !st.exists || !st.is_regular || st.is_link || st.is_cloud) {
                     unlink_entry(w, e); /* deleted, a folder, a link, or a placeholder */
@@ -243,9 +243,9 @@ static void timer_main(void *arg) {
         if (now - last_gc >= GC_EVERY_MS) {
             last_gc = now;
             for (uint32_t b = 0; b < BUCKETS; b++) {
-                entry *e = w->buckets[b];
+                watch_entry *e = w->buckets[b];
                 while (e) {
-                    entry *next = e->next;
+                    watch_entry *next = e->next;
                     if (e->state == ST_DONE && now - e->done_ms >= DONE_TTL_MS) unlink_entry(w, e);
                     e = next;
                 }
@@ -346,7 +346,7 @@ static void worker_main(void *arg) {
         while (!w->stop && !w->qhead) hs_cond_wait_ms(&w->cv_work, &w->mu, 1000);
         if (w->stop) break;
 
-        entry *e = w->qhead;
+        watch_entry *e = w->qhead;
         w->qhead = e->qnext;
         if (!w->qhead) w->qtail = NULL;
         e->qnext = NULL;
@@ -366,7 +366,7 @@ static void worker_main(void *arg) {
         }
 
         hs_mutex_lock(&w->mu);
-        entry *cur = path ? find(w, path, h) : NULL;
+        watch_entry *cur = path ? find(w, path, h) : NULL;
         if (!cur) cur = e; /* only the timer unlinks, and never while SCANNING */
         if (gone || !st.exists) {
             unlink_entry(w, cur);
@@ -425,9 +425,9 @@ void hs_watch_opts_init(hs_watch_opts *opts) {
 
 static void free_watcher(hs_watcher *w) {
     for (uint32_t b = 0; b < BUCKETS; b++) {
-        entry *e = w->buckets[b];
+        watch_entry *e = w->buckets[b];
         while (e) {
-            entry *next = e->next;
+            watch_entry *next = e->next;
             free(e->path);
             free(e);
             e = next;

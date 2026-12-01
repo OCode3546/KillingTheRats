@@ -6,6 +6,7 @@
  * (Phase 10): the walker queues files, workers scan them, and the calling
  * thread turns their results into events and counters. */
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +18,32 @@
 #define HS_MAX_SCAN_THREADS 8
 #define HS_JOBS_PER_THREAD 4
 
+/* libclamav reads the file through this callback instead of receiving our
+ * descriptor: on Windows a CRT descriptor is only valid inside the C runtime
+ * that opened it, and the official libclamav.dll links the release CRT while
+ * Debug builds of the core (and of the Flutter plugin) link the debug one.
+ * Passing the fd across crashed every scan with 0xc0000409. */
+static off_t map_pread(void *handle, void *buf, size_t count, off_t offset) {
+    if (offset < 0) return (off_t)-1;
+    long long got = hs_plat_pread((int)(intptr_t)handle, buf, count, (uint64_t)offset);
+    return got < 0 ? (off_t)-1 : (off_t)got;
+}
+
+/* off_t is 32-bit on Windows; libclamav skips files this large anyway. */
+#define HS_MAP_MAX ((uint64_t)0x7fffffff)
+
+static cl_error_t scan_clamav(hs_engine *e, int fd, const char *path, uint64_t size, const char **name,
+                              struct cl_scan_options *opts) {
+    unsigned long scanned = 0;
+    if (size == 0) return CL_CLEAN; /* nothing to match; the hash lists still run */
+    cl_fmap_t *map = cl_fmap_open_handle((void *)(intptr_t)fd, 0, (size_t)(size > HS_MAP_MAX ? HS_MAP_MAX : size),
+                                         map_pread, 1);
+    if (!map) return CL_EMEM;
+    cl_error_t rc = cl_scanmap_callback(map, path, name, &scanned, e->cl, opts, NULL);
+    cl_fmap_close(map);
+    return rc;
+}
+
 cl_error_t hs_scan_fd(hs_engine *e, int fd, const char *path, uint64_t size, hs_hit *hit) {
     struct cl_scan_options opts;
     memset(&opts, 0, sizeof opts);
@@ -24,9 +51,8 @@ cl_error_t hs_scan_fd(hs_engine *e, int fd, const char *path, uint64_t size, hs_
     opts.parse = ~0u; /* look inside archives, PDFs, Office files, ... */
 
     const char *name = NULL;
-    unsigned long scanned = 0;
     hs_rwlock_rdlock(&e->lock);
-    cl_error_t rc = cl_scandesc(fd, path, &name, &scanned, e->cl, &opts);
+    cl_error_t rc = scan_clamav(e, fd, path, size, &name, &opts);
     if (rc == CL_VIRUS && hit) {
         snprintf(hit->name, sizeof hit->name, "%s", name ? name : "Unknown");
         hit->source = HS_SOURCE_CLAMAV;

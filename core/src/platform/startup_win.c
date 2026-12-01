@@ -204,50 +204,63 @@ static LONG verify(WINTRUST_DATA *wd, char *signer, uint32_t cap) {
     return st;
 }
 
-/* Catalog-signed files (most of Windows): 1 if verified, 0 if not in a catalog. */
+/* Looks the file up in the system catalogs by one hash algorithm. 1 if it
+ * is in a catalog (and *status holds the verification result). */
+static int verify_catalog_alg(HANDLE f, const wchar_t *path, const wchar_t *alg, char *signer, uint32_t cap,
+                              LONG *status) {
+    int found = 0;
+    HCATADMIN admin = NULL;
+    if (!CryptCATAdminAcquireContext2(&admin, NULL, alg, NULL, 0)) return 0;
+    LARGE_INTEGER zero;
+    zero.QuadPart = 0;
+    SetFilePointerEx(f, zero, NULL, FILE_BEGIN); /* the previous attempt read through the handle */
+    DWORD len = 0;
+    CryptCATAdminCalcHashFromFileHandle2(admin, f, &len, NULL, 0);
+    BYTE *hash = len ? (BYTE *)malloc(len) : NULL;
+    if (hash && CryptCATAdminCalcHashFromFileHandle2(admin, f, &len, hash, 0)) {
+        HCATINFO cat = CryptCATAdminEnumCatalogFromHash(admin, hash, len, 0, NULL);
+        if (cat) {
+            CATALOG_INFO ci;
+            memset(&ci, 0, sizeof ci);
+            ci.cbStruct = sizeof ci;
+            if (CryptCATCatalogInfoFromContext(cat, &ci, 0)) {
+                wchar_t tag[2 * 64 + 1];
+                DWORD n = len > 64 ? 64 : len;
+                for (DWORD i = 0; i < n; i++) swprintf(tag + 2 * i, 3, L"%02X", hash[i]);
+                tag[2 * n] = L'\0';
+                WINTRUST_CATALOG_INFO wc;
+                memset(&wc, 0, sizeof wc);
+                wc.cbStruct = sizeof wc;
+                wc.pcwszCatalogFilePath = ci.wszCatalogFile;
+                wc.pcwszMemberFilePath = path;
+                wc.pcwszMemberTag = tag;
+                wc.pbCalculatedFileHash = hash;
+                wc.cbCalculatedFileHash = len;
+                wc.hMemberFile = f;
+                WINTRUST_DATA wd;
+                memset(&wd, 0, sizeof wd);
+                wd.dwUnionChoice = WTD_CHOICE_CATALOG;
+                wd.pCatalog = &wc;
+                *status = verify(&wd, signer, cap);
+                found = 1;
+            }
+            CryptCATAdminReleaseCatalogContext(admin, cat, 0);
+        }
+    }
+    free(hash);
+    CryptCATAdminReleaseContext(admin, 0);
+    return found;
+}
+
+/* Catalog-signed files (most of Windows): 1 if verified, 0 if not in a catalog.
+ * Catalogs index files by SHA-256 or, still for many system files, SHA-1
+ * (NULL algorithm), so both are tried, like sigcheck does. */
 static int verify_catalog(const wchar_t *path, char *signer, uint32_t cap, LONG *status) {
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                            OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return 0;
-    int found = 0;
-    HCATADMIN admin = NULL;
-    if (CryptCATAdminAcquireContext2(&admin, NULL, BCRYPT_SHA256_ALGORITHM, NULL, 0)) {
-        DWORD len = 0;
-        CryptCATAdminCalcHashFromFileHandle2(admin, f, &len, NULL, 0);
-        BYTE *hash = len ? (BYTE *)malloc(len) : NULL;
-        if (hash && CryptCATAdminCalcHashFromFileHandle2(admin, f, &len, hash, 0)) {
-            HCATINFO cat = CryptCATAdminEnumCatalogFromHash(admin, hash, len, 0, NULL);
-            if (cat) {
-                CATALOG_INFO ci;
-                memset(&ci, 0, sizeof ci);
-                ci.cbStruct = sizeof ci;
-                if (CryptCATCatalogInfoFromContext(cat, &ci, 0)) {
-                    wchar_t tag[2 * 64 + 1];
-                    DWORD n = len > 64 ? 64 : len;
-                    for (DWORD i = 0; i < n; i++) swprintf(tag + 2 * i, 3, L"%02X", hash[i]);
-                    tag[2 * n] = L'\0';
-                    WINTRUST_CATALOG_INFO wc;
-                    memset(&wc, 0, sizeof wc);
-                    wc.cbStruct = sizeof wc;
-                    wc.pcwszCatalogFilePath = ci.wszCatalogFile;
-                    wc.pcwszMemberFilePath = path;
-                    wc.pcwszMemberTag = tag;
-                    wc.pbCalculatedFileHash = hash;
-                    wc.cbCalculatedFileHash = len;
-                    wc.hMemberFile = f;
-                    WINTRUST_DATA wd;
-                    memset(&wd, 0, sizeof wd);
-                    wd.dwUnionChoice = WTD_CHOICE_CATALOG;
-                    wd.pCatalog = &wc;
-                    *status = verify(&wd, signer, cap);
-                    found = 1;
-                }
-                CryptCATAdminReleaseCatalogContext(admin, cat, 0);
-            }
-        }
-        free(hash);
-        CryptCATAdminReleaseContext(admin, 0);
-    }
+    int found = verify_catalog_alg(f, path, BCRYPT_SHA256_ALGORITHM, signer, cap, status);
+    if (!found) found = verify_catalog_alg(f, path, NULL, signer, cap, status);
     CloseHandle(f);
     return found;
 }
