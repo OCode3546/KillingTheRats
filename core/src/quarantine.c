@@ -405,6 +405,7 @@ hs_status hs_restore(const char *vault_dir, const char *vault_name, const char *
         } else {
             unsigned char hdr[HS_VAULT_HEADER];
             vault_header h;
+            memset(&h, 0, sizeof h); /* only read when decode_header succeeded; silences MSVC C4701 */
             int encoded = fread(hdr, 1, sizeof hdr, in) == sizeof hdr && decode_header(hdr, &h);
             if (encoded) {
                 rc = h.version == HS_VAULT_VERSION ? decode_to(in, &h, dest_path) : HS_ERR_VERIFY;

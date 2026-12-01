@@ -281,8 +281,7 @@ class HsWatchThreat extends HsWatchEvent {
 /// Many files under [path] (a folder) were just rewritten with
 /// encrypted-looking content: possible ransomware. Nothing was moved.
 class HsWatchBehavior extends HsWatchEvent {
-  const HsWatchBehavior(String path, {required this.threatName, required this.files, this.notes = 0})
-    : super(path, 0);
+  const HsWatchBehavior(String path, {required this.threatName, required this.files, this.notes = 0}) : super(path, 0);
   final String threatName;
   final int files;
 

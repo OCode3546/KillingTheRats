@@ -64,4 +64,13 @@ void main() {
     expect(find.text('Je computer in één oogopslag'), findsOneWidget);
     expect(find.text('Instellingen'), findsOneWidget);
   });
+
+  testWidgets('the Protection screen is translated too', (tester) async {
+    final deps = TestDeps(settings: const AppSettings(onboardingDone: true, localeCode: 'nl'));
+    await pumpApp(tester, deps: deps, initialLocation: Routes.protection);
+    await settleDb(tester);
+    expect(find.text('Realtimebeveiliging'), findsWidgets);
+    expect(find.text('Bewaakte mappen'), findsOneWidget);
+    expect(find.text('Waarschuwen bij ransomware-achtige activiteit'), findsOneWidget);
+  });
 }

@@ -223,6 +223,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parts of the app are translated; the rest stays in English for now.'**
   String get languageSubtitle;
+
+  /// No description provided for @protectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time protection'**
+  String get protectionTitle;
+
+  /// No description provided for @protectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New and changed files in watched folders are scanned within seconds.'**
+  String get protectionSubtitle;
+
+  /// No description provided for @protectionStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {files} new files checked, {threats, plural, =1{1 threat found} other{{threats} threats found}}'**
+  String protectionStatusOn(String files, int threats);
+
+  /// No description provided for @protectionStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get protectionStarting;
+
+  /// No description provided for @protectionWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the scanner to start…'**
+  String get protectionWaiting;
+
+  /// No description provided for @protectionPausedMenuBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused from the menu bar until you resume it.'**
+  String get protectionPausedMenuBar;
+
+  /// No description provided for @protectionPausedTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused from the system tray until you resume it.'**
+  String get protectionPausedTray;
+
+  /// No description provided for @protectionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. New files are only checked when you run a scan.'**
+  String get protectionOff;
+
+  /// No description provided for @protectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped because of an error.'**
+  String get protectionError;
+
+  /// No description provided for @protectionResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get protectionResume;
+
+  /// No description provided for @protectionWatchedFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched folders'**
+  String get protectionWatchedFolders;
+
+  /// No description provided for @protectionStopWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop watching {folder}'**
+  String protectionStopWatching(String folder);
+
+  /// No description provided for @protectionNoFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders are watched. Add Downloads or another folder where new files arrive.'**
+  String get protectionNoFolders;
+
+  /// No description provided for @protectionPickFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch this folder'**
+  String get protectionPickFolder;
+
+  /// No description provided for @protectionAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder…'**
+  String get protectionAddFolder;
+
+  /// No description provided for @protectionWhenFound.
+  ///
+  /// In en, this message translates to:
+  /// **'When a threat is found'**
+  String get protectionWhenFound;
+
+  /// No description provided for @protectionNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me'**
+  String get protectionNotify;
+
+  /// No description provided for @protectionNotifySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a notification and let me decide what to do.'**
+  String get protectionNotifySubtitle;
+
+  /// No description provided for @protectionAutoQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine automatically'**
+  String get protectionAutoQuarantine;
+
+  /// No description provided for @protectionAutoQuarantineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the file into quarantine right away. You can restore it later.'**
+  String get protectionAutoQuarantineSubtitle;
+
+  /// No description provided for @protectionRansomware.
+  ///
+  /// In en, this message translates to:
+  /// **'Ransomware'**
+  String get protectionRansomware;
+
+  /// No description provided for @protectionRansomwareGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn about ransomware-like activity'**
+  String get protectionRansomwareGuard;
+
+  /// No description provided for @protectionRansomwareGuardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert me right away when many files in the watched folders are suddenly rewritten with encrypted-looking content or a ransom note appears. Files are left where they are.'**
+  String get protectionRansomwareGuardSubtitle;
+
+  /// No description provided for @protectionRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent detections'**
+  String get protectionRecent;
+
+  /// No description provided for @protectionNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found so far.'**
+  String get protectionNothingFound;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

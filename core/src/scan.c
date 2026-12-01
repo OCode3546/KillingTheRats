@@ -78,6 +78,7 @@ static void scan_one(const file_env *env, const char *path, uint64_t size, file_
     }
 
     hs_plat_stat st;
+    memset(&st, 0, sizeof st); /* only read when have_stat; silences MSVC C4701 */
     int have_stat = env->cache && hs_plat_stat_path(path, &st) == 0;
 
     int fd = -1;
