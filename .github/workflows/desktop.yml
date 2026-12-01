@@ -54,15 +54,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: ClamAV, OpenSSL and YARA
-        run: vcpkg install clamav:x64-windows openssl:x64-windows yara:x64-windows
+      - name: ClamAV (official build), OpenSSL and YARA
+        shell: pwsh
+        run: installer/windows/fetch_deps.ps1
       - name: Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build and package (unsigned)
         shell: pwsh
         run: |
-          $env:CLAMAV_ROOT = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
-          $env:OPENSSL_ROOT_DIR = $env:CLAMAV_ROOT
           installer\windows\build.ps1 -Version 0.9.0
       - name: hs-agent starts and answers
         shell: pwsh

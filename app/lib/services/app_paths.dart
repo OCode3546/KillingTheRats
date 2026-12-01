@@ -28,13 +28,13 @@ class AppPaths {
     final os = operatingSystem ?? Platform.operatingSystem;
     switch (os) {
       case 'macos':
-        return AppPaths(p.join(env['HOME'] ?? '', 'Library', 'Application Support', 'KillingTheRats'));
+        return AppPaths(p.posix.join(env['HOME'] ?? '', 'Library', 'Application Support', 'KillingTheRats'));
       case 'windows':
         final local = env['LOCALAPPDATA'] ?? p.join(env['USERPROFILE'] ?? r'C:\', 'AppData', 'Local');
         return AppPaths(p.windows.join(local, 'KillingTheRats'));
       default:
-        final xdg = env['XDG_DATA_HOME'] ?? p.join(env['HOME'] ?? '', '.local', 'share');
-        return AppPaths(p.join(xdg, 'KillingTheRats'));
+        final xdg = env['XDG_DATA_HOME'] ?? p.posix.join(env['HOME'] ?? '', '.local', 'share');
+        return AppPaths(p.posix.join(xdg, 'KillingTheRats'));
     }
   }
 

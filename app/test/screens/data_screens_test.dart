@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:killingtherats/app/routes.dart';
 import 'package:killingtherats/data/history_repository.dart';
 import 'package:killingtherats/data/quarantine_repository.dart';
@@ -41,17 +44,19 @@ void main() {
     });
 
     testWidgets('restore puts the file back and empties the list', (tester) async {
-      final deps = await withItem(tester, path: '/tmp/bad.exe'); // /tmp exists, so no folder prompt
+      final bad = p.join(Directory.systemTemp.path, 'bad.exe'); // the folder exists, so no prompt
+      final deps = await withItem(tester, path: bad);
       await tester.tap(find.text('Restore'));
       await settleDb(tester);
       await tester.pumpAndSettle();
-      expect(deps.vault.restored.values, ['/tmp/bad.exe']);
+      expect(deps.vault.restored.values, [bad]);
       expect(find.text('Quarantine is empty'), findsOneWidget);
     });
 
     testWidgets('restore asks for another place when the folder is gone', (tester) async {
       final deps = await withItem(tester, path: '/no/such/folder/bad.exe');
-      deps.pickedRestoreLocation = '/tmp/restored.exe';
+      final restored = p.join(Directory.systemTemp.path, 'restored.exe');
+      deps.pickedRestoreLocation = restored;
       await tester.tap(find.text('Restore'));
       await settleDb(tester);
       await tester.pump(const Duration(milliseconds: 300)); // dialog animation (a spinner keeps running)
@@ -59,7 +64,7 @@ void main() {
       await tester.tap(find.text('Choose…'));
       await tester.pump(const Duration(milliseconds: 300));
       await settleDb(tester);
-      expect(deps.vault.restored.values, ['/tmp/restored.exe']);
+      expect(deps.vault.restored.values, [restored]);
     });
 
     testWidgets('delete permanently asks first', (tester) async {

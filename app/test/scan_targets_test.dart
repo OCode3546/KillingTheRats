@@ -69,8 +69,8 @@ void main() {
 
   test('AppPaths per platform', () {
     expect(
-      AppPaths.forPlatform(environment: const {'HOME': '/Users/ann'}, operatingSystem: 'macos').quarantine,
-      '/Users/ann/Library/Application Support/KillingTheRats/quarantine',
+      AppPaths.forPlatform(environment: const {'HOME': '/Users/ann'}, operatingSystem: 'macos').root,
+      '/Users/ann/Library/Application Support/KillingTheRats',
     );
     expect(
       AppPaths.forPlatform(

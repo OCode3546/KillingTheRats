@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:killingtherats/app/providers.dart';
 import 'package:killingtherats/features/protection/protection_controller.dart';
 import 'package:killingtherats/features/settings/settings_controller.dart';
@@ -65,7 +66,7 @@ void main() {
     await settle();
     final cfg = deps.protection.config!;
     expect(cfg.folders, ['/data/in']);
-    expect(cfg.quarantineDir, '/tmp/ktr-test/quarantine');
+    expect(cfg.quarantineDir, p.join('/tmp/ktr-test', 'quarantine'));
     expect(cfg.exclusions, ['/data/in/big']);
     expect(cfg.maxFileSize, 50 * 1024 * 1024);
   });

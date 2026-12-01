@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:killingtherats/models/scan_models.dart';
 import 'package:killingtherats/models/settings.dart';
 import 'package:killingtherats/services/fake_scanner_service.dart';
@@ -44,7 +45,7 @@ void main() {
       await settleDb(tester);
       expect(deps.updater.runs, 1);
       expect(find.textContaining('Could not connect to the update server'), findsOneWidget);
-      expect(find.textContaining('freshclam --datadir="/tmp/ktr-test/db"'), findsOneWidget);
+      expect(find.textContaining('freshclam --datadir="${p.join('/tmp/ktr-test', 'db')}"'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(deps.notifications.shown.map((n) => n.$1), contains('Signature update failed'));
     });

@@ -7,20 +7,21 @@
 # (brew install clamav). Override with CLAMAV_ROOT / OPENSSL_ROOT env vars.
 # Phase 9 replaces this with bundled universal dylibs.
 #
-def hs_prefix(env, formula)
-  return ENV[env] if ENV[env] && !ENV[env].empty?
-  ['/opt/homebrew/opt', '/usr/local/opt'].each do |base|
-    path = File.join(base, formula)
-    return path if File.directory?(path)
-  end
-  raise "hs_core_ffi: #{formula} not found. Run `brew install clamav` or set #{env}."
+# A lambda, not `def`: CocoaPods evaluates this file inside its own module,
+# where a top-level method isn't callable.
+hs_prefix = lambda do |env, formula|
+  next ENV[env] if ENV[env] && !ENV[env].empty?
+  found = ['/opt/homebrew/opt', '/usr/local/opt'].map { |base| File.join(base, formula) }
+                                                .find { |path| File.directory?(path) }
+  raise "hs_core_ffi: #{formula} not found. Run `brew install clamav` or set #{env}." unless found
+  found
 end
 
-clamav  = hs_prefix('CLAMAV_ROOT', 'clamav')
-openssl = hs_prefix('OPENSSL_ROOT', 'openssl')
+clamav  = hs_prefix.call('CLAMAV_ROOT', 'clamav')
+openssl = hs_prefix.call('OPENSSL_ROOT', 'openssl')
 # YARA is optional (Phase 7): without it the YARA layer reports "unsupported".
 yara    = begin
-  hs_prefix('YARA_ROOT', 'yara')
+  hs_prefix.call('YARA_ROOT', 'yara')
 rescue RuntimeError
   nil
 end

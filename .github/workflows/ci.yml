@@ -9,6 +9,7 @@ jobs:
     name: C core (macOS${{ matrix.sanitize == 'ON' && ', ASan/UBSan' || '' }})
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         sanitize: [OFF, ON]
     steps:
@@ -79,12 +80,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install ClamAV + OpenSSL with vcpkg
-        run: vcpkg install clamav:x64-windows openssl:x64-windows
-      - run: >
-          cmake -S core -B core/build
-          -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake
-          -DCLAMAV_ROOT=$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows
+      - name: ClamAV (official build), OpenSSL and YARA
+        shell: pwsh
+        run: installer/windows/fetch_deps.ps1
+      - name: Configure
+        shell: pwsh
+        run: cmake -S core -B core/build "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_TOOLCHAIN" "-DCLAMAV_ROOT=$env:CLAMAV_ROOT" "-DYARA_ROOT=$env:YARA_ROOT"
       - run: cmake --build core/build --config Debug
       - run: ctest --test-dir core/build -C Debug --output-on-failure
 
@@ -92,6 +93,7 @@ jobs:
     name: Flutter (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
     steps:

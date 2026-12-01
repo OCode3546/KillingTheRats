@@ -24,3 +24,4 @@ build/installer/
 /build/
 packages/*/build/
 **/test/goldens/failures/
+third_party/windows/

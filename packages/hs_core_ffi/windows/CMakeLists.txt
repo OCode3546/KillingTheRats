@@ -22,6 +22,15 @@ if(CLAMAV_ROOT)
   file(GLOB _hs_freshclam "${CLAMAV_ROOT}/freshclam.exe" "${CLAMAV_ROOT}/bin/freshclam.exe"
                           "${CLAMAV_ROOT}/tools/clamav/freshclam.exe")
 endif()
+# YARA from vcpkg (yara.dll and its own dependencies, e.g. jansson).
+set(_hs_yara_dlls "")
+if(NOT YARA_ROOT AND DEFINED ENV{YARA_ROOT})
+  set(YARA_ROOT "$ENV{YARA_ROOT}")
+endif()
+if(YARA_ROOT)
+  file(GLOB _hs_yara_dlls "${YARA_ROOT}/bin/yara*.dll" "${YARA_ROOT}/bin/libyara*.dll" "${YARA_ROOT}/bin/jansson*.dll"
+                          "${YARA_ROOT}/bin/libmagic*.dll")
+endif()
 if(NOT _hs_freshclam)
   message(WARNING "freshclam.exe not found under CLAMAV_ROOT; signature updates will look for it at runtime.")
 endif()
@@ -30,6 +39,7 @@ set(hs_core_ffi_bundled_libraries
   $<TARGET_FILE:hs_core>
   $<TARGET_FILE:hs-agent>
   ${_hs_runtime_dlls}
+  ${_hs_yara_dlls}
   ${_hs_freshclam}
   PARENT_SCOPE
 )
