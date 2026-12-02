@@ -32,7 +32,8 @@ final openFolderProvider = Provider<Future<void> Function(String path)>(
   },
 );
 
-const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+String _weekday(AppLocalizations l, int d) =>
+    [l.monday, l.tuesday, l.wednesday, l.thursday, l.friday, l.saturday, l.sunday][d - 1];
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,34 +48,32 @@ class SettingsScreen extends ConsumerWidget {
     final scheduler = ref.watch(scanSchedulerProvider);
     final now = ref.watch(clockProvider)();
     final loginSupported = ref.watch(loginItemServiceProvider).isSupported;
+    final l = AppLocalizations.of(context);
+    final tray = _trayName(l);
 
     return PageFrame(
-      title: 'Settings',
+      title: l.settingsTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingsSection(
-            title: 'General',
+            title: l.setGeneral,
             children: [
               SwitchListTile(
-                title: const Text('Start at login'),
-                subtitle: Text(
-                  loginSupported
-                      ? 'Opens hidden in the ${_trayName()} when you sign in.'
-                      : 'Opens hidden in the ${_trayName()} when you sign in (applies to installed builds).',
-                ),
+                title: Text(l.setStartAtLogin),
+                subtitle: Text(loginSupported ? l.setStartAtLoginBody(tray) : l.setStartAtLoginBodyDev(tray)),
                 value: s.startAtLogin,
                 onChanged: (v) => ctrl.update((s) => s.copyWith(startAtLogin: v)),
               ),
               SwitchListTile(
-                title: const Text('Keep running when the window is closed'),
-                subtitle: Text('Closing the window hides KillingTheRats in the ${_trayName()}.'),
+                title: Text(l.setCloseToTray),
+                subtitle: Text(l.setCloseToTrayBody(tray)),
                 value: s.closeToTray,
                 onChanged: (v) => ctrl.update((s) => s.copyWith(closeToTray: v)),
               ),
               SwitchListTile(
-                title: const Text('Notifications'),
-                subtitle: const Text('Threats found, finished scans and signature updates.'),
+                title: Text(l.setNotifications),
+                subtitle: Text(l.setNotificationsBody),
                 value: s.notifications,
                 onChanged: (v) => ctrl.update((s) => s.copyWith(notifications: v)),
               ),
@@ -82,16 +81,16 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Scheduled scans',
+            title: l.setScheduled,
             children: [
               ListTile(
-                title: const Text('Quick Scan'),
-                subtitle: Text(_scheduleSummary(s.schedule, scheduler, now)),
+                title: Text(l.quickScanButton),
+                subtitle: Text(_scheduleSummary(l, s.schedule, scheduler, now)),
                 trailing: SegmentedButton<ScheduleFrequency>(
-                  segments: const [
-                    ButtonSegment(value: ScheduleFrequency.off, label: Text('Off')),
-                    ButtonSegment(value: ScheduleFrequency.daily, label: Text('Daily')),
-                    ButtonSegment(value: ScheduleFrequency.weekly, label: Text('Weekly')),
+                  segments: [
+                    ButtonSegment(value: ScheduleFrequency.off, label: Text(l.off)),
+                    ButtonSegment(value: ScheduleFrequency.daily, label: Text(l.setDaily)),
+                    ButtonSegment(value: ScheduleFrequency.weekly, label: Text(l.setWeekly)),
                   ],
                   selected: {s.schedule.frequency},
                   onSelectionChanged: (v) =>
@@ -101,17 +100,17 @@ class SettingsScreen extends ConsumerWidget {
               if (s.schedule.isEnabled) ...[
                 if (s.schedule.frequency == ScheduleFrequency.weekly)
                   ListTile(
-                    title: const Text('Day'),
+                    title: Text(l.setDay),
                     trailing: DropdownButton<int>(
                       value: s.schedule.weekday,
                       underline: const SizedBox.shrink(),
-                      items: [for (var d = 1; d <= 7; d++) DropdownMenuItem(value: d, child: Text(_weekdays[d - 1]))],
+                      items: [for (var d = 1; d <= 7; d++) DropdownMenuItem(value: d, child: Text(_weekday(l, d)))],
                       onChanged: (v) =>
                           v == null ? null : ctrl.update((s) => s.copyWith(schedule: s.schedule.copyWith(weekday: v))),
                     ),
                   ),
                 ListTile(
-                  title: const Text('Time'),
+                  title: Text(l.setTime),
                   trailing: OutlinedButton(
                     onPressed: () async {
                       final t = await showTimePicker(
@@ -130,7 +129,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 SwitchListTile(
-                  title: const Text('Skip when running on battery'),
+                  title: Text(l.setSkipOnBattery),
                   value: s.schedule.skipOnBattery,
                   onChanged: (v) => ctrl.update((s) => s.copyWith(schedule: s.schedule.copyWith(skipOnBattery: v))),
                 ),
@@ -139,11 +138,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Scanning',
+            title: l.setScanning,
             children: [
               ListTile(
-                title: const Text('Maximum file size'),
-                subtitle: const Text('Larger files are skipped by scans and real-time protection.'),
+                title: Text(l.setMaxFileSize),
+                subtitle: Text(l.setMaxFileSizeBody),
                 trailing: DropdownButton<int>(
                   value: AppSettings.maxFileSizes.contains(s.maxFileSizeMb) ? s.maxFileSizeMb : 0,
                   underline: const SizedBox.shrink(),
@@ -151,28 +150,24 @@ class SettingsScreen extends ConsumerWidget {
                     for (final mb in AppSettings.maxFileSizes)
                       DropdownMenuItem(
                         value: mb,
-                        child: Text(mb == 0 ? 'Default (100 MB)' : formatBytes(mb * 1024 * 1024)),
+                        child: Text(mb == 0 ? l.setDefaultSize : formatBytes(mb * 1024 * 1024)),
                       ),
                   ],
                   onChanged: (v) => v == null ? null : ctrl.update((s) => s.copyWith(maxFileSizeMb: v)),
                 ),
               ),
               ListTile(
-                title: const Text('Exclusions'),
-                subtitle: Text(
-                  s.exclusions.isEmpty
-                      ? 'No folders are excluded.'
-                      : '${s.exclusions.length} folder${s.exclusions.length == 1 ? '' : 's'} skipped by every scan.',
-                ),
+                title: Text(l.setExclusions),
+                subtitle: Text(s.exclusions.isEmpty ? l.setNoExclusions : l.setExclusionsCount(s.exclusions.length)),
                 trailing: TextButton.icon(
                   onPressed: () async {
-                    final dir = await ref.read(folderPickerProvider)('Exclude this folder');
+                    final dir = await ref.read(folderPickerProvider)(l.setExcludeFolder);
                     if (dir != null && !s.exclusions.contains(dir)) {
                       await ctrl.update((s) => s.copyWith(exclusions: [...s.exclusions, dir]));
                     }
                   },
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add folder…'),
+                  label: Text(l.protectionAddFolder),
                 ),
               ),
               for (final ex in s.exclusions)
@@ -181,7 +176,7 @@ class SettingsScreen extends ConsumerWidget {
                   leading: const Icon(Icons.folder_off_outlined, size: 20),
                   title: MiddleEllipsisText(ex, style: context.text.bodyMedium),
                   trailing: IconButton(
-                    tooltip: 'Remove $ex',
+                    tooltip: l.scanRemovePath(ex),
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () => ctrl.update((s) => s.copyWith(exclusions: [...s.exclusions]..remove(ex))),
                   ),
@@ -190,26 +185,23 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Performance',
+            title: l.setPerformance,
             children: [
               SwitchListTile(
-                title: const Text('Quiet mode'),
-                subtitle: const Text(
-                  'While a game or another app runs full screen, scheduled scans wait and notifications are '
-                  'held back until you are done.',
-                ),
+                title: Text(l.setQuietMode),
+                subtitle: Text(l.setQuietModeBody),
                 value: s.quietMode,
                 onChanged: (v) => ctrl.update((s) => s.copyWith(quietMode: v)),
               ),
               SwitchListTile(
-                title: const Text('Pause scans on battery'),
-                subtitle: const Text('Running scans wait until the computer is plugged in.'),
+                title: Text(l.setPauseOnBattery),
+                subtitle: Text(l.setPauseOnBatteryBody),
                 value: s.pauseScansOnBattery,
                 onChanged: (v) => ctrl.update((s) => s.copyWith(pauseScansOnBattery: v)),
               ),
               SwitchListTile(
-                title: const Text('Pause scans when the battery is low'),
-                subtitle: Text('At ${AppSettings.lowBatteryPercent} % or less, running scans wait for a charger.'),
+                title: Text(l.setPauseLowBattery),
+                subtitle: Text(l.setPauseLowBatteryBody(AppSettings.lowBatteryPercent)),
                 value: s.pauseScansOnLowBattery,
                 onChanged: s.pauseScansOnBattery
                     ? null
@@ -221,17 +213,17 @@ class SettingsScreen extends ConsumerWidget {
           const _DetectionSection(),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Signature updates',
+            title: l.setSignatureUpdates,
             children: [
               ListTile(
-                title: const Text('Check for updates'),
-                subtitle: const Text('ClamAV asks clients to check at most once an hour.'),
+                title: Text(l.setCheckForUpdates),
+                subtitle: Text(l.setCheckForUpdatesBody),
                 trailing: DropdownButton<int>(
                   value: AppSettings.updateIntervals.contains(s.updateIntervalHours) ? s.updateIntervalHours : 4,
                   underline: const SizedBox.shrink(),
                   items: [
                     for (final h in AppSettings.updateIntervals)
-                      DropdownMenuItem(value: h, child: Text(h == 24 ? 'Once a day' : 'Every $h hours')),
+                      DropdownMenuItem(value: h, child: Text(h == 24 ? l.setOnceADay : l.setEveryHours(h))),
                   ],
                   onChanged: (v) => v == null ? null : ctrl.update((s) => s.copyWith(updateIntervalHours: v)),
                 ),
@@ -239,53 +231,63 @@ class SettingsScreen extends ConsumerWidget {
               ListTile(
                 title: Text(
                   update.running
-                      ? 'Checking…'
+                      ? l.setChecking
                       : update.lastSuccess == null
-                      ? 'Never checked'
-                      : 'Last checked ${formatRelative(update.lastSuccess!, now)}',
+                      ? l.setNeverChecked
+                      : l.setLastChecked(formatRelative(update.lastSuccess!, now)),
                 ),
                 subtitle: update.running
-                    ? Text(update.progress ?? 'Contacting the ClamAV mirror…')
+                    ? Text(update.progress ?? l.onbContactingMirror)
                     : update.lastError == null
                     ? null
-                    : Text('Last attempt failed: ${update.lastError}', style: TextStyle(color: context.status.danger)),
+                    : Text(
+                        l.setLastAttemptFailed('${update.lastError}'),
+                        style: TextStyle(color: context.status.danger),
+                      ),
                 trailing: OutlinedButton(
                   onPressed: update.running || !ref.read(updateControllerProvider.notifier).canCheckNow(now)
                       ? null
                       : () => ref.read(updateControllerProvider.notifier).check(manual: true),
-                  child: const Text('Check now'),
+                  child: Text(l.setCheckNow),
                 ),
               ),
             ],
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Appearance',
+            title: l.setAppearance,
             children: [
               ListTile(
-                title: const Text('Theme'),
+                title: Text(l.setTheme),
                 trailing: SegmentedButton<ThemePreference>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: ThemePreference.system,
-                      label: Text('System'),
-                      icon: Icon(Icons.brightness_auto),
+                      label: Text(l.languageSystem),
+                      icon: const Icon(Icons.brightness_auto),
                     ),
-                    ButtonSegment(value: ThemePreference.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-                    ButtonSegment(value: ThemePreference.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
+                    ButtonSegment(
+                      value: ThemePreference.light,
+                      label: Text(l.setLight),
+                      icon: const Icon(Icons.light_mode),
+                    ),
+                    ButtonSegment(
+                      value: ThemePreference.dark,
+                      label: Text(l.setDark),
+                      icon: const Icon(Icons.dark_mode),
+                    ),
                   ],
                   selected: {s.theme},
                   onSelectionChanged: (v) => ctrl.update((s) => s.copyWith(theme: v.first)),
                 ),
               ),
               ListTile(
-                title: Text(AppLocalizations.of(context).languageTitle),
-                subtitle: Text(AppLocalizations.of(context).languageSubtitle),
+                title: Text(l.languageTitle),
                 trailing: DropdownButton<String>(
                   value: s.localeCode ?? '',
                   underline: const SizedBox.shrink(),
                   items: [
-                    DropdownMenuItem(value: '', child: Text(AppLocalizations.of(context).languageSystem)),
+                    DropdownMenuItem(value: '', child: Text(l.languageSystem)),
                     const DropdownMenuItem(value: 'en', child: Text('English')),
                     const DropdownMenuItem(value: 'nl', child: Text('Nederlands')),
                   ],
@@ -300,24 +302,24 @@ class SettingsScreen extends ConsumerWidget {
           const MaintenanceSection(),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'About',
+            title: l.setAbout,
             children: [
-              InfoRow(label: 'App version', value: ref.watch(appVersionProvider)),
+              InfoRow(label: l.setAppVersion, value: ref.watch(appVersionProvider)),
               InfoRow(
-                label: 'Scanner core',
+                label: l.setScannerCore,
                 value: sig.maybeWhen(data: (i) => 'hs_core ${i.engineVersion}', orElse: () => '—'),
               ),
               InfoRow(
-                label: 'Signatures',
+                label: l.cardSignatures,
                 value: sig.when(
                   data: (i) =>
-                      '${i.version} · ${formatCount(i.signatureCount)} signatures'
+                      '${i.version} · ${l.dashSignatureCount(formatCount(i.signatureCount))}'
                       '${i.date == null ? '' : ' · ${formatDate(i.date!)}'}',
-                  loading: () => 'Loading…',
-                  error: (e, _) => 'Not loaded',
+                  loading: () => l.loading,
+                  error: (e, _) => l.notLoaded,
                 ),
               ),
-              InfoRow(label: 'Data folder', value: paths.root, selectable: true),
+              InfoRow(label: l.setDataFolder, value: paths.root, selectable: true),
             ],
           ),
         ],
@@ -327,20 +329,20 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 /// "menu bar" is the macOS term, "system tray" the Windows one.
-String _trayName() => defaultTargetPlatform == TargetPlatform.macOS ? 'menu bar' : 'system tray';
+String _trayName(AppLocalizations l) => defaultTargetPlatform == TargetPlatform.macOS ? l.menuBar : l.systemTray;
 
 String _hhmm(int h, int m) => '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
 
-String _scheduleSummary(ScanSchedule s, SchedulerState st, DateTime now) {
-  if (!s.isEnabled) return 'Not scheduled';
+String _scheduleSummary(AppLocalizations l, ScanSchedule s, SchedulerState st, DateTime now) {
+  if (!s.isEnabled) return l.setNotScheduled;
   final when = s.frequency == ScheduleFrequency.daily
-      ? 'Every day at ${_hhmm(s.hour, s.minute)}'
-      : 'Every ${_weekdays[s.weekday - 1]} at ${_hhmm(s.hour, s.minute)}';
+      ? l.setEveryDayAt(_hhmm(s.hour, s.minute))
+      : l.setEveryWeekdayAt(_weekday(l, s.weekday), _hhmm(s.hour, s.minute));
   final next = st.nextRun(s) ?? nextScheduledRun(s, now);
   final last = st.lastRun == null
       ? ''
-      : ' · last ${st.lastSkippedOnBattery ? 'skipped (on battery)' : 'ran'} ${formatRelative(st.lastRun!, now)}';
-  return '$when · next ${formatDateTime(next)}$last';
+      : ' · ${st.lastSkippedOnBattery ? l.setLastSkipped(formatRelative(st.lastRun!, now)) : l.setLastRan(formatRelative(st.lastRun!, now))}';
+  return '$when · ${l.setNext(formatDateTime(next))}$last';
 }
 
 class SettingsSection extends StatelessWidget {
@@ -400,65 +402,60 @@ class _DetectionSection extends ConsumerWidget {
     final paths = ref.watch(appPathsProvider);
     final now = ref.watch(clockProvider)();
     final danger = TextStyle(color: context.status.danger);
+    final l = AppLocalizations.of(context);
 
     final yaraSubtitle = !d.yaraAvailable
-        ? 'Not available in this build (libyara missing).'
+        ? l.detYaraUnavailable
         : !s.yaraEnabled
-        ? 'Off. Only ClamAV signatures are used.'
-        : '${formatCount(d.yaraRules)} rule${d.yaraRules == 1 ? '' : 's'} active (bundled and your own). '
-              'Runs after ClamAV on every file.';
+        ? l.detYaraOff
+        : l.detYaraActive(d.yaraRules, formatCount(d.yaraRules));
     final hashSubtitle = !s.hashListEnabled
-        ? 'Off.'
+        ? l.detOff
         : d.hashUpdating
-        ? 'Downloading the latest MalwareBazaar hashes…'
-        : '${formatCount(d.hashCount)} known-malware hashes'
-              '${d.hashLastSuccess == null ? ' · never downloaded' : ' · updated ${formatRelative(d.hashLastSuccess!, now)}'}';
+        ? l.detHashDownloading
+        : '${l.detHashCount(formatCount(d.hashCount))} · '
+              '${d.hashLastSuccess == null ? l.detNeverDownloaded : l.detUpdated(formatRelative(d.hashLastSuccess!, now))}';
 
     return SettingsSection(
-      title: 'Detection',
+      title: l.setDetection,
       children: [
         SwitchListTile(
-          title: const Text('YARA rules'),
+          title: Text(l.detYaraRules),
           subtitle: Text(yaraSubtitle),
           value: s.yaraEnabled && d.yaraAvailable,
           onChanged: d.yaraAvailable ? (v) => ctrl.update((s) => s.copyWith(yaraEnabled: v)) : null,
         ),
         if (s.yaraEnabled && d.yaraAvailable) ...[
           ListTile(
-            title: const Text('Your rules folder'),
+            title: Text(l.detYourRules),
             subtitle: d.yaraBadFiles > 0 || d.yaraError != null
-                ? Text(
-                    '${d.yaraBadFiles} rule file${d.yaraBadFiles == 1 ? '' : 's'} skipped: ${d.yaraError ?? 'error'}',
-                    style: danger,
-                  )
+                ? Text(l.detRuleFilesSkipped(d.yaraBadFiles, d.yaraError ?? l.error), style: danger)
                 : MiddleEllipsisText(paths.userRules, style: context.text.bodySmall),
             trailing: Wrap(
               spacing: Space.s,
               children: [
-                TextButton(onPressed: () => ref.read(openFolderProvider)(paths.userRules), child: const Text('Open')),
-                TextButton(onPressed: detection.resync, child: const Text('Reload rules')),
+                TextButton(onPressed: () => ref.read(openFolderProvider)(paths.userRules), child: Text(l.open)),
+                TextButton(onPressed: detection.resync, child: Text(l.detReloadRules)),
                 OutlinedButton(
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     String text;
                     try {
                       final hit = await detection.selfTest();
-                      text = hit == null
-                          ? 'The YARA self-test file was not detected. Are the bundled rules installed?'
-                          : 'YARA works: the test file was detected as $hit.';
+                      text = hit == null ? l.detSelfTestMissed : l.detSelfTestOk(hit);
                     } catch (e) {
-                      text = 'The YARA test could not run: $e';
+                      text = l.detSelfTestFailed('$e');
                     }
                     messenger.showSnackBar(SnackBar(content: Text(text)));
                   },
-                  child: const Text('Test'),
+                  child: Text(l.detTest),
                 ),
               ],
             ),
           ),
         ],
         SwitchListTile(
-          title: const Text('Known-malware hash list'),
+          title: Text(l.detHashList),
           subtitle: Text(hashSubtitle),
           value: s.hashListEnabled,
           onChanged: (v) => ctrl.update((s) => s.copyWith(hashListEnabled: v)),
@@ -467,64 +464,55 @@ class _DetectionSection extends ConsumerWidget {
           ListTile(
             title: const Text('MalwareBazaar (abuse.ch)'),
             subtitle: s.abuseChAuthKey.isEmpty
-                ? Text(
-                    'Needs a free abuse.ch Auth-Key (${HashListUpdater.authPortal}). Lists you add as .txt files '
-                    'are used either way.',
-                    style: danger,
-                  )
+                ? Text(l.detNeedsAuthKey(HashListUpdater.authPortal), style: danger)
                 : d.hashError != null
-                ? Text('Last download failed: ${d.hashError}', style: danger)
-                : const Text('Recent malware hashes, checked every 12 hours. Add your own lists as .txt files.'),
+                ? Text(l.detLastDownloadFailed('${d.hashError}'), style: danger)
+                : Text(l.detHashListBody),
             trailing: Wrap(
               spacing: Space.s,
               children: [
-                TextButton(onPressed: () => ref.read(openFolderProvider)(paths.hashLists), child: const Text('Open')),
+                TextButton(onPressed: () => ref.read(openFolderProvider)(paths.hashLists), child: Text(l.open)),
                 TextButton(
                   onPressed: () => _editSecret(
                     context,
                     title: 'abuse.ch Auth-Key',
-                    help:
-                        'MalwareBazaar downloads need a free Auth-Key from ${HashListUpdater.authPortal}. It is '
-                        'stored on this computer and only sent to abuse.ch.',
+                    help: l.detAuthKeyHelp(HashListUpdater.authPortal),
                     initial: s.abuseChAuthKey,
                     onSave: (v) => ctrl.update((s) => s.copyWith(abuseChAuthKey: v)),
                   ),
-                  child: Text(s.abuseChAuthKey.isEmpty ? 'Add Auth-Key…' : 'Auth-Key ✓'),
+                  child: Text(s.abuseChAuthKey.isEmpty ? l.detAddAuthKey : 'Auth-Key ✓'),
                 ),
                 OutlinedButton(
                   onPressed: detection.canUpdateNow(now) && s.abuseChAuthKey.isNotEmpty
                       ? detection.updateHashList
                       : null,
-                  child: const Text('Update now'),
+                  child: Text(l.detUpdateNow),
                 ),
               ],
             ),
           ),
         SwitchListTile(
-          title: const Text('VirusTotal lookups'),
-          subtitle: const Text(
-            'Adds “Check on VirusTotal” to results and startup items. Only the file’s SHA-256 is sent, never '
-            'the file. Uses your own free API key (4 lookups a minute).',
-          ),
+          title: Text(l.detVtLookups),
+          subtitle: Text(l.detVtLookupsBody),
           value: s.virusTotalEnabled,
           onChanged: (v) => ctrl.update((s) => s.copyWith(virusTotalEnabled: v)),
         ),
         if (s.virusTotalEnabled)
           ListTile(
-            title: const Text('VirusTotal API key'),
+            title: Text(l.detVtKey),
             subtitle: Text(
-              s.virusTotalApiKey.isEmpty ? 'Not set: lookups are off until you add one.' : _mask(s.virusTotalApiKey),
+              s.virusTotalApiKey.isEmpty ? l.detVtKeyMissing : _mask(s.virusTotalApiKey),
               style: s.virusTotalApiKey.isEmpty ? danger : null,
             ),
             trailing: TextButton(
               onPressed: () => _editSecret(
                 context,
-                title: 'VirusTotal API key',
-                help: 'Find it on virustotal.com under your profile → API key. It is stored on this computer only.',
+                title: l.detVtKey,
+                help: l.detVtKeyHelp,
                 initial: s.virusTotalApiKey,
                 onSave: (v) => ctrl.update((s) => s.copyWith(virusTotalApiKey: v)),
               ),
-              child: Text(s.virusTotalApiKey.isEmpty ? 'Add key…' : 'Change…'),
+              child: Text(s.virusTotalApiKey.isEmpty ? l.detAddKey : l.change),
             ),
           ),
       ],
@@ -591,8 +579,11 @@ class _SecretDialogState extends State<_SecretDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context).cancel)),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(AppLocalizations.of(context).save),
+        ),
       ],
     );
   }

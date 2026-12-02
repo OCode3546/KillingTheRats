@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/settings/settings_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'format.dart';
 import 'routes.dart';
 import 'theme.dart';
 
@@ -23,6 +24,11 @@ class KtrApp extends ConsumerWidget {
       locale: switch (ref.watch(settingsProvider.select((s) => s.localeCode))) {
         final String code => Locale(code),
         null => null,
+      },
+      builder: (context, child) {
+        // Dates and numbers follow the language the app is shown in.
+        formatLanguage = Localizations.localeOf(context).languageCode;
+        return child ?? const SizedBox.shrink();
       },
     );
   }

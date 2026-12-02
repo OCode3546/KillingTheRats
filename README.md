@@ -36,7 +36,7 @@ A clean Flutter app on top of a hardened C scanning core, powered by the ClamAV 
 | 🔄 **Always up to date** | Signatures update automatically every few hours; the app updates itself through signed Sparkle/WinSparkle feeds. |
 | 🎮 **Stays out of your way** | Tray / menu-bar app, scheduled scans at low priority, quiet mode while a game or full-screen app runs, pausing on battery. |
 | 📊 **Clear reporting** | Plain-language threat details, scan history, monthly statistics, CSV/PDF exports and a diagnostics bundle for bug reports. |
-| ♿ **Accessible** | Light and dark themes checked for contrast, screen-reader labels, keyboard navigation (Cmd/Ctrl + 1…7). English and Dutch (in progress). |
+| ♿ **Accessible** | Light and dark themes checked for contrast, screen-reader labels, keyboard navigation (Cmd/Ctrl + 1…7). Fully translated into English and Dutch. |
 
 ## How it works
 

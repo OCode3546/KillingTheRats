@@ -7,6 +7,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../services/virustotal.dart';
 import 'detection_controller.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 /// Hashes [path] locally and asks VirusTotal about the hash (never the file).
 Future<void> showVirusTotalDialog(BuildContext context, WidgetRef ref, String path) {
@@ -42,7 +44,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
   Future<void> _run() async {
     final client = widget.client;
     if (client == null) {
-      setState(() => _error = 'Turn on VirusTotal lookups and enter your API key in Settings → Detection.');
+      setState(() => _error = currentL10n().vtNotConfigured);
       return;
     }
     try {
@@ -52,7 +54,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
       final r = await client.lookup(sha);
       if (mounted) setState(() => _report = r);
     } catch (e) {
-      if (mounted) setState(() => _error = e is VirusTotalException ? e.message : 'Could not check this file: $e');
+      if (mounted) setState(() => _error = e is VirusTotalException ? e.message : currentL10n().vtFailed('$e'));
     }
   }
 
@@ -60,6 +62,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
   Widget build(BuildContext context) {
     final r = _report;
     final flagged = r != null && (r.malicious > 0 || r.suspicious > 0);
+    final l = AppLocalizations.of(context);
     return AlertDialog(
       title: Text('VirusTotal: ${p.basename(widget.path)}'),
       content: ConstrainedBox(
@@ -75,7 +78,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
                 children: [
                   const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                   const SizedBox(width: Space.m),
-                  Text(_sha == null ? 'Calculating the file’s SHA-256…' : 'Asking VirusTotal…'),
+                  Text(_sha == null ? l.vtHashing : l.vtAsking),
                 ],
               )
             else
@@ -86,7 +89,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
                     color: flagged ? context.status.danger : context.status.safe,
                   ),
                   const SizedBox(width: Space.m),
-                  Expanded(child: Text(r.summary, style: context.text.bodyLarge)),
+                  Expanded(child: Text(_summary(l, r), style: context.text.bodyLarge)),
                 ],
               ),
             if (_sha != null) ...[
@@ -95,10 +98,7 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
               SelectableText(_sha!, style: context.text.bodySmall?.copyWith(fontFamily: 'monospace')),
             ],
             const SizedBox(height: Space.l),
-            Text(
-              'Only this hash was sent to VirusTotal, never the file.',
-              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-            ),
+            Text(l.vtPrivacy, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
           ],
         ),
       ),
@@ -106,10 +106,16 @@ class _VirusTotalDialogState extends State<_VirusTotalDialog> {
         if (r != null && r.found)
           TextButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: r.permalink.toString())),
-            child: const Text('Copy VirusTotal link'),
+            child: Text(l.vtCopyLink),
           ),
-        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton(onPressed: () => Navigator.pop(context), child: Text(l.close)),
       ],
     );
+  }
+
+  static String _summary(AppLocalizations l, VtReport r) {
+    if (!r.found) return l.vtNeverSeen;
+    if (r.malicious == 0 && r.suspicious == 0) return l.vtClean(r.engines);
+    return r.label == null ? l.vtFlagged(r.malicious, r.engines) : l.vtFlaggedAs(r.malicious, r.engines, r.label!);
   }
 }

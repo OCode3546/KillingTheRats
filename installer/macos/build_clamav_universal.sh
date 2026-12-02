@@ -10,7 +10,7 @@
 set -eu
 DEPS=${DEPS:-$(cd "$(dirname "$0")/../.." && pwd)/third_party/universal}
 WORK=${WORK:-$(mktemp -d)}
-CLAMAV_VERSION=${CLAMAV_VERSION:-1.5.1}
+CLAMAV_VERSION=${CLAMAV_VERSION:-1.5.5}  # same as the Windows build (fetch_deps.ps1)
 OPENSSL_VERSION=${OPENSSL_VERSION:-3.5.4}
 YARA_VERSION=${YARA_VERSION:-4.5.4}
 PCRE2_VERSION=${PCRE2_VERSION:-10.45}
@@ -49,7 +49,8 @@ rm -rf jsonc && mkdir jsonc && tar -xzf jsonc.tgz -C jsonc --strip-components=1
 cmake -S jsonc -B jsonc/build $UNIVERSAL -DBUILD_TESTING=OFF && cmake --build jsonc/build -j --target install
 
 # ClamAV (needs Rust for both targets; macOS provides zlib, bzip2, libxml2, iconv).
-fetch "https://www.clamav.net/downloads/production/clamav-$CLAMAV_VERSION.tar.gz" clamav.tgz
+# GitHub rather than clamav.net, whose CDN often refuses scripted downloads.
+fetch "https://github.com/Cisco-Talos/clamav/releases/download/clamav-$CLAMAV_VERSION/clamav-$CLAMAV_VERSION.tar.gz" clamav.tgz
 rm -rf clamav && mkdir clamav && tar -xzf clamav.tgz -C clamav --strip-components=1
 # shellcheck disable=SC2086
 cmake -S clamav -B clamav/build $UNIVERSAL \
@@ -66,10 +67,12 @@ for a in $ARCHS; do
     ./configure --host="$host" --prefix="$WORK/yara-prefix-$a" --disable-static --without-crypto && make -j && make install)
 done
 cp -R "$WORK/yara-prefix-arm64/include/"* "$DEPS/include/"
-lipo -create "$WORK/yara-prefix-arm64/lib/libyara.10.dylib" "$WORK/yara-prefix-x86_64/lib/libyara.10.dylib" \
-  -output "$DEPS/lib/libyara.10.dylib"
-ln -sf libyara.10.dylib "$DEPS/lib/libyara.dylib"
+# The versioned name (libyara.N.dylib) changes between YARA releases.
+ylib=$(cd "$WORK/yara-prefix-arm64/lib" && ls | grep -E '^libyara\.[0-9]+\.dylib$' | head -n 1)
+[ -n "$ylib" ] || { echo "no versioned libyara dylib in $WORK/yara-prefix-arm64/lib" >&2; exit 1; }
+lipo -create "$WORK/yara-prefix-arm64/lib/$ylib" "$WORK/yara-prefix-x86_64/lib/$ylib" -output "$DEPS/lib/$ylib"
+ln -sf "$ylib" "$DEPS/lib/libyara.dylib"
 
-for f in "$DEPS"/lib/libclamav*.dylib "$DEPS"/lib/libyara.10.dylib "$DEPS"/bin/freshclam; do
+for f in "$DEPS"/lib/libclamav*.dylib "$DEPS/lib/$ylib" "$DEPS"/bin/freshclam; do
   [ -f "$f" ] && lipo -info "$f"
 done

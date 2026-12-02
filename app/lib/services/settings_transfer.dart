@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../models/settings.dart';
+import '../l10n/labels.dart';
 
 /// Settings import/export (Phase 10): a small JSON file the user can keep or
 /// copy to another computer.
@@ -33,17 +34,17 @@ abstract final class SettingsTransfer {
     try {
       json = jsonDecode(text);
     } on FormatException {
-      throw const FormatException('This file is not a KillingTheRats settings export.');
+      throw FormatException(currentL10n().importNotSettings);
     }
     if (json is! Map || json['format'] != format) {
-      throw const FormatException('This file is not a KillingTheRats settings export.');
+      throw FormatException(currentL10n().importNotSettings);
     }
     final v = json['version'];
     if (v is! int || v > version) {
-      throw const FormatException('This settings file was made by a newer version of KillingTheRats.');
+      throw FormatException(currentL10n().importNewer);
     }
     final incoming = json['settings'];
-    if (incoming is! Map) throw const FormatException('The settings file is incomplete.');
+    if (incoming is! Map) throw FormatException(currentL10n().importIncomplete);
     final merged = <String, Object?>{
       ...current.toMap(),
       for (final e in incoming.entries)

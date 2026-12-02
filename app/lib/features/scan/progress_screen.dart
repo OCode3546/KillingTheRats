@@ -9,8 +9,10 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../../l10n/labels.dart';
 import 'scan_controller.dart';
 import 'scan_guard.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
@@ -57,15 +59,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
     final s = ref.watch(scanControllerProvider);
     final now = ref.watch(clockProvider)();
+    final l = AppLocalizations.of(context);
 
     if (s.phase == ScanPhase.idle) {
       return PageFrame(
-        title: 'Scan',
+        title: l.scanTitle,
         child: EmptyState(
           icon: Icons.radar,
-          title: 'No scan running',
-          message: 'Start a Quick, Full or Custom scan from the Scan page.',
-          action: FilledButton(onPressed: () => context.go(Routes.scan), child: const Text('Choose a scan')),
+          title: l.progressNoScan,
+          message: l.progressNoScanMessage,
+          action: FilledButton(onPressed: () => context.go(Routes.scan), child: Text(l.progressChooseScan)),
         ),
       );
     }
@@ -77,14 +80,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       return const SizedBox.shrink();
     }
 
-    final type = s.request?.type.label ?? 'Scan';
+    final type = s.request?.type.localized(l) ?? l.scanTitle;
     final threats = s.counters.threatsFound;
     final guard = ref.watch(scanGuardProvider);
     final elapsed = s.elapsed(now) ?? Duration.zero;
 
     return PageFrame(
-      title: '$type in progress',
-      subtitle: s.cancelRequested ? 'Stopping after the current file…' : 'You can keep using your computer.',
+      title: l.progressTitle(type),
+      subtitle: s.cancelRequested ? l.progressStopping : l.progressKeepWorking,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -95,19 +98,22 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(
-                    label: 'Scanning',
+                    label: l.progressScanning,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: const LinearProgressIndicator(minHeight: 8),
                     ),
                   ),
                   const SizedBox(height: Space.l),
-                  Text('Scanning', style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+                  Text(
+                    l.progressScanning,
+                    style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
                   const SizedBox(height: Space.xs),
                   SizedBox(
                     height: 22,
                     child: MiddleEllipsisText(
-                      s.currentPath ?? 'Preparing…',
+                      s.currentPath ?? l.progressPreparing,
                       style: context.text.bodyMedium?.copyWith(fontFamily: 'monospace'),
                     ),
                   ),
@@ -116,14 +122,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                     spacing: Space.xxl * 1.5,
                     runSpacing: Space.l,
                     children: [
-                      Metric(label: 'Files scanned', value: formatCount(s.counters.filesScanned)),
-                      Metric(label: 'Data scanned', value: formatBytes(s.counters.bytesScanned)),
+                      Metric(label: l.metricFilesScanned, value: formatCount(s.counters.filesScanned)),
+                      Metric(label: l.metricDataScanned, value: formatBytes(s.counters.bytesScanned)),
                       Metric(
-                        label: 'Threats found',
+                        label: l.metricThreatsFound,
                         value: formatCount(threats),
                         color: threats > 0 ? context.status.danger : null,
                       ),
-                      Metric(label: 'Elapsed', value: formatDuration(elapsed)),
+                      Metric(label: l.metricElapsed, value: formatDuration(elapsed)),
                     ],
                   ),
                 ],
@@ -134,19 +140,19 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           if (guard.paused) ...[
             InfoBanner(
               icon: Icons.pause_circle_outline,
-              message: guard.reason!.message,
+              message: guard.reason!.localized(l),
               background: context.status.warningContainer,
               foreground: context.colors.onSurface,
               action: TextButton(
                 onPressed: () => ref.read(scanGuardProvider.notifier).resumeAnyway(),
-                child: const Text('Resume anyway'),
+                child: Text(l.progressResumeAnyway),
               ),
             ),
             const SizedBox(height: Space.l),
           ],
           if (s.counters.filesCached > 0) ...[
             Text(
-              '${formatCount(s.counters.filesCached)} unchanged files were confirmed clean from the scan cache.',
+              l.progressCached(formatCount(s.counters.filesCached)),
               style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
             const SizedBox(height: Space.l),
@@ -154,9 +160,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           if (s.detections.isNotEmpty) ...[
             InfoBanner(
               icon: Icons.gpp_maybe,
-              message:
-                  '${s.detections.length} threat${s.detections.length == 1 ? '' : 's'} found so far. '
-                  'You can act on them when the scan finishes.',
+              message: l.progressThreatsSoFar(s.detections.length),
               background: context.status.dangerContainer,
               foreground: context.theme.brightness == Brightness.dark
                   ? context.status.danger
@@ -169,7 +173,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             child: OutlinedButton.icon(
               onPressed: s.cancelRequested ? null : () => ref.read(scanControllerProvider.notifier).cancel(),
               icon: const Icon(Icons.stop_circle_outlined),
-              label: Text(s.cancelRequested ? 'Cancelling…' : 'Cancel scan'),
+              label: Text(s.cancelRequested ? l.progressCancelling : l.progressCancel),
             ),
           ),
         ],

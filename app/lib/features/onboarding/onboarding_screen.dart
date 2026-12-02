@@ -13,6 +13,7 @@ import '../scan/start_scan.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_screen.dart' show folderPickerProvider;
 import '../updates/update_controller.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 /// Opens System Settings → Privacy & Security → Full Disk Access (macOS).
 final openFullDiskAccessProvider = Provider<Future<void> Function()>(
@@ -71,6 +72,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final steps = _steps;
+    final l = AppLocalizations.of(context);
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -84,7 +86,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    'Step ${steps.indexOf(_step) + 1} of ${steps.length}',
+                    l.onbStep(steps.indexOf(_step) + 1, steps.length),
                     style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                 ),
@@ -119,6 +121,7 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     Widget point(IconData icon, String text) => Padding(
       padding: const EdgeInsets.only(bottom: Space.m),
       child: Row(
@@ -133,22 +136,16 @@ class _Welcome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Welcome to KillingTheRats', style: context.text.headlineMedium),
+        Text(l.onbWelcome, style: context.text.headlineMedium),
         const SizedBox(height: Space.l),
-        point(Icons.radar, 'Scan files, folders or your whole computer for known malware with the ClamAV engine.'),
-        point(Icons.shield_outlined, 'Watch your Downloads and Desktop and check new files as they arrive.'),
-        point(
-          Icons.inventory_2_outlined,
-          'Lock threats away in quarantine, where they can’t run. Restore them any time.',
-        ),
-        point(
-          Icons.handshake_outlined,
-          'Works alongside ${Platform.isMacOS ? 'XProtect' : 'Microsoft Defender'}; keep that turned on.',
-        ),
+        point(Icons.radar, l.onbPointScan),
+        point(Icons.shield_outlined, l.onbPointWatch),
+        point(Icons.inventory_2_outlined, l.onbPointQuarantine),
+        point(Icons.handshake_outlined, l.onbPointAlongside(Platform.isMacOS ? 'XProtect' : 'Microsoft Defender')),
         const SizedBox(height: Space.l),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(onPressed: onNext, child: const Text('Continue')),
+          child: FilledButton(onPressed: onNext, child: Text(l.onbContinue)),
         ),
       ],
     );
@@ -164,12 +161,13 @@ class _Signatures extends ConsumerWidget {
     final update = ref.watch(updateControllerProvider);
     final sig = ref.watch(signatureInfoProvider);
     final ready = sig.hasValue && !sig.hasError;
+    final l = AppLocalizations.of(context);
 
     final Widget body;
     if (ready) {
       body = InfoBanner(
         icon: Icons.check_circle,
-        message: 'Virus definitions are ready (version ${sig.value!.version}).',
+        message: l.onbSignaturesReady(sig.value!.version),
         background: context.status.safeContainer,
         foreground: context.theme.brightness == Brightness.dark ? context.status.safe : context.colors.onSurface,
       );
@@ -180,7 +178,7 @@ class _Signatures extends ConsumerWidget {
           const LinearProgressIndicator(),
           const SizedBox(height: Space.s),
           MiddleEllipsisText(
-            update.progress ?? (update.running ? 'Contacting the ClamAV mirror…' : 'Loading the signatures…'),
+            update.progress ?? (update.running ? l.onbContactingMirror : l.onbLoadingSignatures),
             style: context.text.bodySmall,
           ),
         ],
@@ -188,12 +186,12 @@ class _Signatures extends ConsumerWidget {
     } else {
       body = InfoBanner(
         icon: Icons.error_outline,
-        message: update.lastError ?? 'The virus definitions could not be downloaded.',
+        message: update.lastError ?? l.onbDownloadFailed,
         background: context.status.dangerContainer,
         foreground: context.theme.brightness == Brightness.dark ? context.status.danger : context.colors.onSurface,
         action: TextButton(
           onPressed: () => ref.read(updateControllerProvider.notifier).check(manual: true),
-          child: const Text('Retry'),
+          child: Text(l.retry),
         ),
       );
     }
@@ -201,21 +199,17 @@ class _Signatures extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Downloading virus definitions…', style: context.text.headlineMedium),
+        Text(l.onbDownloadingTitle, style: context.text.headlineMedium),
         const SizedBox(height: Space.m),
-        Text(
-          'KillingTheRats needs ClamAV’s signature database (about 250 MB) to recognise malware. '
-          'It is downloaded once and then kept up to date in the background.',
-          style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
+        Text(l.onbDownloadingBody, style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant)),
         const SizedBox(height: Space.xl),
         body,
         const SizedBox(height: Space.xl),
         Row(
           children: [
-            if (!ready) TextButton(onPressed: onNext, child: const Text('Skip for now')) else const SizedBox.shrink(),
+            if (!ready) TextButton(onPressed: onNext, child: Text(l.onbSkipForNow)) else const SizedBox.shrink(),
             const Spacer(),
-            FilledButton(onPressed: ready ? onNext : null, child: const Text('Continue')),
+            FilledButton(onPressed: ready ? onNext : null, child: Text(l.onbContinue)),
           ],
         ),
       ],
@@ -229,31 +223,21 @@ class _DiskAccess extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Allow Full Disk Access', style: context.text.headlineMedium),
+        Text(l.onbFdaTitle, style: context.text.headlineMedium),
         const SizedBox(height: Space.m),
-        Text(
-          'macOS protects folders like Mail, Messages, Safari and other apps’ data. To scan them, '
-          'KillingTheRats needs Full Disk Access:',
-          style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
+        Text(l.onbFdaBody, style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant)),
         const SizedBox(height: Space.l),
-        for (final (i, step) in [
-          'Click “Open System Settings”.',
-          'Turn on KillingTheRats in the list (add it with + if it isn’t there).',
-          'Come back here and click Finish.',
-        ].indexed)
+        for (final (i, step) in [l.onbFdaStep1, l.onbFdaStep2, l.onbFdaStep3].indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s),
             child: Text('${i + 1}. $step', style: context.text.bodyLarge),
           ),
         const SizedBox(height: Space.m),
-        Text(
-          'You can skip this; scans then report the folders they couldn’t read.',
-          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
+        Text(l.onbFdaSkip, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
         const SizedBox(height: Space.xl),
         OverflowBar(
           alignment: MainAxisAlignment.spaceBetween,
@@ -263,9 +247,9 @@ class _DiskAccess extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => ref.read(openFullDiskAccessProvider)(),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('Open System Settings'),
+              label: Text(l.onbOpenSystemSettings),
             ),
-            FilledButton(onPressed: onNext, child: const Text('Continue')),
+            FilledButton(onPressed: onNext, child: Text(l.onbContinue)),
           ],
         ),
       ],
@@ -283,20 +267,17 @@ class _Folders extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final ctrl = ref.read(settingsProvider.notifier);
     final folders = ref.watch(watchedFoldersProvider);
+    final l = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Watch your folders', style: context.text.headlineMedium),
+        Text(l.onbFoldersTitle, style: context.text.headlineMedium),
         const SizedBox(height: Space.m),
-        Text(
-          'Real-time protection checks new and changed files in these folders within seconds, even when '
-          'this window is closed. Downloads and Desktop are where most malware arrives.',
-          style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
+        Text(l.onbFoldersBody, style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant)),
         const SizedBox(height: Space.l),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Real-time protection'),
+          title: Text(l.protectionTitle),
           value: s.protectionEnabled,
           onChanged: (v) => ctrl.update((s) => s.copyWith(protectionEnabled: v)),
         ),
@@ -307,7 +288,7 @@ class _Folders extends ConsumerWidget {
             leading: const Icon(Icons.folder_outlined),
             title: MiddleEllipsisText(f, style: context.text.bodyMedium),
             trailing: IconButton(
-              tooltip: 'Stop watching $f',
+              tooltip: l.protectionStopWatching(f),
               icon: const Icon(Icons.close, size: 18),
               onPressed: folders.length <= 1
                   ? null
@@ -316,18 +297,18 @@ class _Folders extends ConsumerWidget {
           ),
         TextButton.icon(
           onPressed: () async {
-            final dir = await ref.read(folderPickerProvider)('Watch this folder');
+            final dir = await ref.read(folderPickerProvider)(l.protectionPickFolder);
             if (dir != null && !folders.contains(dir)) {
               await ctrl.update((s) => s.copyWith(watchedFolders: [...folders, dir]));
             }
           },
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add folder…'),
+          label: Text(l.protectionAddFolder),
         ),
         const SizedBox(height: Space.xl),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(onPressed: onNext, child: const Text('Continue')),
+          child: FilledButton(onPressed: onNext, child: Text(l.onbContinue)),
         ),
       ],
     );
@@ -342,27 +323,24 @@ class _FirstScan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Run your first scan', style: context.text.headlineMedium),
+        Text(l.onbFirstScanTitle, style: context.text.headlineMedium),
         const SizedBox(height: Space.m),
-        Text(
-          'A Quick Scan checks Downloads, Desktop, Documents and the places programs use to start with your '
-          'computer. It usually takes a few minutes, and you can keep working meanwhile.',
-          style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-        ),
+        Text(l.onbFirstScanBody, style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant)),
         const SizedBox(height: Space.xl),
         OverflowBar(
           alignment: MainAxisAlignment.spaceBetween,
           overflowAlignment: OverflowBarAlignment.end,
           overflowSpacing: Space.m,
           children: [
-            TextButton(onPressed: onSkip, child: const Text('Go to the dashboard')),
+            TextButton(onPressed: onSkip, child: Text(l.onbGoToDashboard)),
             FilledButton.icon(
               onPressed: onScan,
               icon: const Icon(Icons.radar, size: 18),
-              label: const Text('Run Quick Scan'),
+              label: Text(l.onbRunQuickScan),
             ),
           ],
         ),

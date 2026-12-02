@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
+import 'app/format.dart';
 import 'app/desktop_integration.dart';
 import 'app/providers.dart';
 import 'data/database.dart';
@@ -119,6 +120,11 @@ Future<void> main(List<String> args) async {
     startup = NativeStartupService(paths);
     hasher = HsCore.sha256File;
   }
+
+  // The tray menu and early notifications come before the first frame, where
+  // KtrApp sets the language; start in the one the app will be shown in.
+  final systemLanguage = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  formatLanguage = settings.localeCode ?? (systemLanguage == 'nl' ? 'nl' : 'en');
 
   // Set once the desktop integration exists (the uninstaller quits through it).
   Future<void> Function() quit = () async => exit(0);

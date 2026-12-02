@@ -12,6 +12,7 @@ import '../../models/scan_models.dart';
 import '../dashboard/dashboard_status.dart';
 import 'scan_controller.dart';
 import 'start_scan.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 class ScanScreen extends ConsumerWidget {
   const ScanScreen({super.key});
@@ -23,10 +24,11 @@ class ScanScreen extends ConsumerWidget {
     final targets = ref.watch(scanTargetsProvider);
     final blocked =
         status.kind == DashboardStatusKind.signaturesMissing || status.kind == DashboardStatusKind.engineError;
+    final l = AppLocalizations.of(context);
 
     return PageFrame(
-      title: 'Scan',
-      subtitle: 'Choose what to check for malware',
+      title: l.scanTitle,
+      subtitle: l.scanSubtitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -34,35 +36,33 @@ class ScanScreen extends ConsumerWidget {
             InfoBanner(
               icon: Icons.error_outline,
               message: status.kind == DashboardStatusKind.signaturesMissing
-                  ? 'Virus signatures are missing, so scans can’t run yet. See the Dashboard for how to fix this.'
-                  : 'The scanner could not be started: ${status.message ?? 'unknown error'}',
+                  ? l.scanBlockedSignatures
+                  : l.scanBlockedEngine(status.message ?? l.unknownError),
               background: context.status.dangerContainer,
               foreground: context.theme.brightness == Brightness.dark
                   ? context.status.danger
                   : context.colors.onSurface,
-              action: TextButton(onPressed: () => context.go(Routes.dashboard), child: const Text('Open Dashboard')),
+              action: TextButton(onPressed: () => context.go(Routes.dashboard), child: Text(l.scanOpenDashboard)),
             ),
             const SizedBox(height: Space.l),
           ],
           if (scanning) ...[
             InfoBanner(
               icon: Icons.radar,
-              message: 'A scan is running.',
+              message: l.scanRunning,
               background: context.colors.secondaryContainer,
               foreground: context.colors.onSecondaryContainer,
-              action: TextButton(onPressed: () => context.go(Routes.scanProgress), child: const Text('View progress')),
+              action: TextButton(onPressed: () => context.go(Routes.scanProgress), child: Text(l.scanViewProgress)),
             ),
             const SizedBox(height: Space.l),
           ],
           _ScanOption(
             key: const Key('scan-quick'),
             icon: Icons.bolt,
-            title: 'Quick scan',
-            description:
-                'Checks the places malware usually lands or hides: downloads, desktop, documents and '
-                'programs that start automatically. Takes a few minutes.',
+            title: l.scanQuickTitle,
+            description: l.scanQuickDescription,
             details: targets.quick(),
-            actionLabel: 'Start Quick Scan',
+            actionLabel: l.scanQuickStart,
             enabled: !blocked && !scanning,
             onStart: () => startScan(context, ref, ScanType.quick),
             primary: true,
@@ -71,12 +71,10 @@ class ScanScreen extends ConsumerWidget {
           _ScanOption(
             key: const Key('scan-full'),
             icon: Icons.storage,
-            title: 'Full scan',
-            description:
-                'Checks every file on your computer, including inside archives. '
-                'Can take an hour or more; you can keep working meanwhile.',
+            title: l.scanFullTitle,
+            description: l.scanFullDescription,
             details: targets.full(),
-            actionLabel: 'Start Full Scan',
+            actionLabel: l.scanFullStart,
             enabled: !blocked && !scanning,
             onStart: () => startScan(context, ref, ScanType.full),
           ),
@@ -188,7 +186,7 @@ class _PathChip extends StatelessWidget {
               customBorder: const CircleBorder(),
               child: Padding(
                 padding: const EdgeInsets.all(2),
-                child: Icon(Icons.close, size: 14, semanticLabel: 'Remove $path'),
+                child: Icon(Icons.close, size: 14, semanticLabel: AppLocalizations.of(context).scanRemovePath(path)),
               ),
             ),
         ],
@@ -218,18 +216,19 @@ class _CustomScanCardState extends ConsumerState<_CustomScanCard> {
   }
 
   Future<void> _pickFolder() async {
-    final dir = await getDirectoryPath(confirmButtonText: 'Scan this folder');
+    final dir = await getDirectoryPath(confirmButtonText: AppLocalizations.of(context).scanPickFolderConfirm);
     if (dir != null) _add([dir]);
   }
 
   Future<void> _pickFiles() async {
-    final files = await openFiles(confirmButtonText: 'Scan');
+    final files = await openFiles(confirmButtonText: AppLocalizations.of(context).scanPickFilesConfirm);
     _add(files.map((f) => f.path));
   }
 
   @override
   Widget build(BuildContext context) {
     final borderColor = _dragging ? context.colors.primary : context.colors.outlineVariant;
+    final l = AppLocalizations.of(context);
     return DropTarget(
       enable: widget.enabled,
       onDragEntered: (_) => setState(() => _dragging = true),
@@ -251,10 +250,10 @@ class _CustomScanCardState extends ConsumerState<_CustomScanCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Custom scan', style: context.text.titleLarge),
+                    Text(l.scanCustomTitle, style: context.text.titleLarge),
                     const SizedBox(height: Space.xs),
                     Text(
-                      'Pick folders or files, or drag them onto this card.',
+                      l.scanCustomDescription,
                       style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: Space.m),
@@ -272,9 +271,12 @@ class _CustomScanCardState extends ConsumerState<_CustomScanCard> {
                               children: [
                                 Icon(Icons.file_download_outlined, color: context.colors.onSurfaceVariant),
                                 const SizedBox(width: Space.s),
-                                Text(
-                                  _dragging ? 'Drop to add' : 'Drop files or folders here',
-                                  style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                                // Expanded: translations can be longer than the card is wide.
+                                Expanded(
+                                  child: Text(
+                                    _dragging ? l.scanDropToAdd : l.scanDropHere,
+                                    style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                                  ),
                                 ),
                               ],
                             )
@@ -295,12 +297,12 @@ class _CustomScanCardState extends ConsumerState<_CustomScanCard> {
                         TextButton.icon(
                           onPressed: widget.enabled ? _pickFolder : null,
                           icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-                          label: const Text('Choose folder…'),
+                          label: Text(l.scanChooseFolder),
                         ),
                         TextButton.icon(
                           onPressed: widget.enabled ? _pickFiles : null,
                           icon: const Icon(Icons.description_outlined, size: 18),
-                          label: const Text('Choose files…'),
+                          label: Text(l.scanChooseFiles),
                         ),
                       ],
                     ),
@@ -312,7 +314,7 @@ class _CustomScanCardState extends ConsumerState<_CustomScanCard> {
                 onPressed: widget.enabled && _paths.isNotEmpty
                     ? () => startScan(context, ref, ScanType.custom, customPaths: List.of(_paths))
                     : null,
-                child: const Text('Start Custom Scan'),
+                child: Text(l.scanCustomStart),
               ),
             ],
           ),

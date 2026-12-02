@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'app_paths.dart';
+import '../l10n/labels.dart';
 
 class UpdateOutcome {
   const UpdateOutcome.success({required this.updated}) : error = null;
@@ -109,7 +110,7 @@ class FreshclamUpdater implements SignatureUpdater {
         environment: {'CVD_CERTS_DIR': ?certs},
       );
     } on ProcessException catch (e) {
-      return UpdateOutcome.failure('Could not start freshclam: ${e.message}');
+      return UpdateOutcome.failure(currentL10n().fcStart(e.message));
     }
 
     final errors = <String>[];
@@ -144,19 +145,19 @@ class FreshclamUpdater implements SignatureUpdater {
 
   /// freshclam's documented exit codes.
   static String describeExitCode(int code) => switch (code) {
-    40 => 'freshclam was given an unknown option.',
-    50 => 'freshclam could not open the signature folder.',
-    51 => 'freshclam could not check the signature version (DNS).',
-    52 => 'Could not connect to the ClamAV update server. Check your internet connection.',
-    53 => 'freshclam could not read the existing signatures.',
-    54 => 'The update server answered with an error. It may be rate limiting; try again later.',
-    55 => 'freshclam ran out of memory.',
-    56 => 'The downloaded signatures were invalid.',
-    57 => 'freshclam could not write the signatures to disk.',
-    58 => 'freshclam could not read its configuration.',
-    59 => 'freshclam could not determine the current user.',
-    62 => 'freshclam could not open its log file.',
-    _ => 'freshclam failed (exit code $code).',
+    40 => currentL10n().fc40,
+    50 => currentL10n().fc50,
+    51 => currentL10n().fc51,
+    52 => currentL10n().fc52,
+    53 => currentL10n().fc53,
+    54 => currentL10n().fc54,
+    55 => currentL10n().fc55,
+    56 => currentL10n().fc56,
+    57 => currentL10n().fc57,
+    58 => currentL10n().fc58,
+    59 => currentL10n().fc59,
+    62 => currentL10n().fc62,
+    _ => currentL10n().fcOther(code),
   };
 }
 
@@ -166,5 +167,5 @@ class UnavailableUpdater implements SignatureUpdater {
 
   @override
   Future<UpdateOutcome> run({void Function(String line)? onOutput}) async =>
-      const UpdateOutcome.failure('Signature updates are not available in this build.');
+      UpdateOutcome.failure(currentL10n().fcUnavailable);
 }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../l10n/labels.dart';
+
 import 'package:nativeapi/nativeapi.dart' as native;
 import 'package:nativeapi_flutter/nativeapi_flutter.dart' show ImageAsset;
 
@@ -67,11 +69,12 @@ class NativeTrayService implements TrayService {
         return it;
       }
 
-      item('Open KillingTheRats', TrayCommand.open);
-      _scanItem = item('Quick Scan', TrayCommand.quickScan);
-      _pauseItem = item('Pause protection', TrayCommand.togglePause);
+      final l = currentL10n();
+      item(l.trayOpen, TrayCommand.open);
+      _scanItem = item(l.quickScanButton, TrayCommand.quickScan);
+      _pauseItem = item(l.trayPause, TrayCommand.togglePause);
       menu.addSeparator();
-      item('Quit KillingTheRats', TrayCommand.quit);
+      item(l.trayQuit, TrayCommand.quit);
 
       icon.setContextMenu(menu);
       // macOS: click opens the menu (menu bar convention). Windows: left click
@@ -108,8 +111,9 @@ class NativeTrayService implements TrayService {
     final img = _image(state.status);
     if (img != null) icon.icon = img;
     icon.setTooltip(state.tooltip);
-    _pauseItem?.label = state.paused ? 'Resume protection' : 'Pause protection';
-    _scanItem?.label = state.scanning ? 'View running scan' : 'Quick Scan';
+    final l = currentL10n();
+    _pauseItem?.label = state.paused ? l.trayResume : l.trayPause;
+    _scanItem?.label = state.scanning ? l.viewRunningScan : l.quickScanButton;
   }
 
   @override

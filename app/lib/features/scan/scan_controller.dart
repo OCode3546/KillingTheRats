@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../models/history_models.dart';
 import '../../models/scan_models.dart';
 import '../settings/settings_controller.dart';
+import '../../l10n/labels.dart';
 
 /// idle → scanning → finished | cancelled | failed → (new scan) scanning …
 enum ScanPhase { idle, scanning, finished, cancelled, failed }
@@ -115,7 +116,7 @@ class ScanController extends Notifier<ScanState> {
     _scanRow = _persist(() => ref.read(historyRepositoryProvider).startScan(request, startedAt));
 
     if (request.paths.isEmpty) {
-      _finish(ScanPhase.failed, failure: 'There is nothing to scan: none of the selected folders exist.');
+      _finish(ScanPhase.failed, failure: currentL10n().scanNothingToScan);
       return true;
     }
 
@@ -139,7 +140,7 @@ class ScanController extends Notifier<ScanState> {
       _onEvent,
       onError: (Object e) => _finish(ScanPhase.failed, failure: e.toString()),
       onDone: () {
-        if (state.isScanning) _finish(ScanPhase.failed, failure: 'The scanner stopped unexpectedly.');
+        if (state.isScanning) _finish(ScanPhase.failed, failure: currentL10n().scanStoppedUnexpectedly);
       },
     );
     return true;

@@ -1,3 +1,7 @@
+import 'dart:ui' show Locale;
+
+import '../../l10n/generated/app_localizations.dart';
+
 /// Explains a detection name in plain words (Phase 10 threat details).
 ///
 /// ClamAV names follow `Platform.Category.Family-SignatureId-Revision`
@@ -38,56 +42,60 @@ class ThreatInfo {
   /// Potentially unwanted application, not strictly malware.
   final bool pua;
 
-  static const _platforms = {
-    'win': 'Windows programs',
-    'unix': 'Linux and Unix programs',
-    'osx': 'macOS programs',
-    'macos': 'macOS programs',
-    'andr': 'Android apps',
-    'ios': 'iOS apps',
-    'doc': 'Office documents',
-    'xls': 'Excel spreadsheets',
-    'ppt': 'PowerPoint files',
-    'pdf': 'PDF files',
-    'html': 'web pages',
-    'js': 'JavaScript files',
-    'php': 'PHP scripts',
-    'py': 'Python scripts',
-    'java': 'Java programs',
-    'email': 'emails',
-    'swf': 'Flash files',
-    'img': 'image files',
-    'txt': 'text files',
-    'archive': 'archives',
-    'multios': 'several operating systems',
-    'asp': 'ASP web pages',
-    'rtf': 'RTF documents',
+  static String? _platform(AppLocalizations l, String key) => switch (key) {
+    'win' => l.platWin,
+    'unix' => l.platUnix,
+    'osx' || 'macos' => l.platMac,
+    'andr' => l.platAndroid,
+    'ios' => l.platIos,
+    'doc' => l.platDoc,
+    'xls' => l.platXls,
+    'ppt' => l.platPpt,
+    'pdf' => l.platPdf,
+    'html' => l.platHtml,
+    'js' => l.platJs,
+    'php' => l.platPhp,
+    'py' => l.platPy,
+    'java' => l.platJava,
+    'email' => l.platEmail,
+    'swf' => l.platSwf,
+    'img' => l.platImg,
+    'txt' => l.platTxt,
+    'archive' => l.platArchive,
+    'multios' => l.platMultiOs,
+    'asp' => l.platAsp,
+    'rtf' => l.platRtf,
+    _ => null,
   };
 
-  static const _categories = {
-    'trojan': ('Trojan', 'pretends to be something useful while doing harm in the background'),
-    'downloader': ('Downloader', 'fetches and installs more malware'),
-    'dropper': ('Dropper', 'carries other malware and unpacks it onto the computer'),
-    'exploit': ('Exploit', 'abuses a security hole in other software'),
-    'ransomware': ('Ransomware', 'encrypts your files and asks for money to unlock them'),
-    'phishing': ('Phishing', 'tries to trick you into entering passwords or payment details'),
-    'adware': ('Adware', 'shows unwanted advertising'),
-    'coinminer': ('Coin miner', 'uses your computer to mine cryptocurrency'),
-    'spyware': ('Spyware', 'secretly collects information about you'),
-    'keylogger': ('Keylogger', 'records what you type'),
-    'worm': ('Worm', 'spreads itself to other computers'),
-    'virus': ('Virus', 'infects other files'),
-    'backdoor': ('Backdoor', 'gives someone else remote control of the computer'),
-    'rat': ('Remote access tool', 'gives someone else remote control of the computer'),
-    'malware': ('Malware', 'is known to be harmful'),
-    'packed': ('Packed program', 'is compressed or disguised in a way malware often uses'),
-    'tool': ('Hacking tool', 'is a tool attackers commonly use'),
-    'joke': ('Joke program', 'is a prank program, usually harmless'),
-    'infostealer': ('Info stealer', 'steals saved passwords, cookies and wallets'),
-    'test': ('Test file', 'is a harmless file used to check that antivirus works'),
+  /// (name, "something that …" clause) for a ClamAV category.
+  static (String, String)? _category(AppLocalizations l, String? key) => switch (key) {
+    'trojan' => (l.catTrojan, l.catTrojanWhat),
+    'downloader' => (l.catDownloader, l.catDownloaderWhat),
+    'dropper' => (l.catDropper, l.catDropperWhat),
+    'exploit' => (l.catExploit, l.catExploitWhat),
+    'ransomware' => (l.catRansomware, l.catRansomwareWhat),
+    'phishing' => (l.catPhishing, l.catPhishingWhat),
+    'adware' => (l.catAdware, l.catAdwareWhat),
+    'coinminer' => (l.catCoinminer, l.catCoinminerWhat),
+    'spyware' => (l.catSpyware, l.catSpywareWhat),
+    'keylogger' => (l.catKeylogger, l.catKeyloggerWhat),
+    'worm' => (l.catWorm, l.catWormWhat),
+    'virus' => (l.catVirus, l.catVirusWhat),
+    'backdoor' => (l.catBackdoor, l.catBackdoorWhat),
+    'rat' => (l.catRat, l.catRatWhat),
+    'malware' => (l.catMalware, l.catMalwareWhat),
+    'packed' => (l.catPacked, l.catPackedWhat),
+    'tool' => (l.catTool, l.catToolWhat),
+    'joke' => (l.catJoke, l.catJokeWhat),
+    'infostealer' => (l.catInfostealer, l.catInfostealerWhat),
+    'test' => (l.catTest, l.catTestWhat),
+    _ => null,
   };
 
-  static ThreatInfo parse(String raw) {
+  /// [l] picks the language of the texts; English when omitted.
+  static ThreatInfo parse(String raw, [AppLocalizations? l]) {
+    l ??= lookupAppLocalizations(const Locale('en'));
     var name = raw.trim();
     final unofficial = name.endsWith('.UNOFFICIAL');
     if (unofficial) name = name.substring(0, name.length - '.UNOFFICIAL'.length);
@@ -98,10 +106,7 @@ class ThreatInfo {
       return ThreatInfo(
         name: raw,
         family: rest,
-        summary: yara
-            ? 'Matched the YARA rule “$rest”. Rules describe patterns found in malware; a match is a strong '
-                  'hint, not proof.'
-            : 'The file’s SHA-256 is on the “$rest” list of known malware samples. Hash matches are exact.',
+        summary: yara ? l.infoYara(rest) : l.infoHashList(rest),
         isTest: rest.toLowerCase().contains('test'),
       );
     }
@@ -110,12 +115,8 @@ class ThreatInfo {
       final note = name.endsWith('WithNote');
       return ThreatInfo(
         name: raw,
-        category: 'Ransomware behavior',
-        summary:
-            'Many files in this folder were rewritten within seconds, and their new contents look encrypted'
-            '${note ? ', and a ransom note appeared next to them' : ''}. That is how ransomware behaves. '
-            'Encrypting, compressing or converting a batch of files yourself can look the same, so check '
-            'whether you just did that. No files were moved or deleted.',
+        category: l.catRansomwareBehavior,
+        summary: note ? l.infoRansomwareWithNote : l.infoRansomware,
       );
     }
 
@@ -129,37 +130,35 @@ class ThreatInfo {
       final what = parts.skip(1).join(' ').replaceAll('-', ' ');
       return ThreatInfo(
         name: raw,
-        category: 'Heuristic',
-        summary:
-            'ClamAV’s own checks found something unusual${what.isEmpty ? '' : ' ($what)'}. This is not a known '
-            'malware signature, so look at where the file came from before deciding.',
+        category: l.sourceHeuristic,
+        summary: what.isEmpty ? l.infoHeuristic : l.infoHeuristicWhat(what),
       );
     }
 
-    final platform = parts.length >= 3 ? _platforms[parts[0].toLowerCase()] : null;
+    final platform = parts.length >= 3 ? _platform(l, parts[0].toLowerCase()) : null;
     final catKey = parts.length >= 3 ? parts[1].toLowerCase() : null;
-    final cat = _categories[catKey];
+    final cat = _category(l, catKey);
     final family = parts.length >= 3 ? parts.sublist(2).join('.').split('-').first : null;
     final isTest = catKey == 'test' || name.toUpperCase().contains('EICAR');
 
     final sentences = <String>[
       if (isTest)
-        'This is a test file (such as EICAR). It is harmless and only checks that scanning works.'
+        l.infoTest
       else if (cat != null)
-        'A ${cat.$1.toLowerCase()}${platform == null ? '' : ' for $platform'}: something that ${cat.$2}.'
+        platform == null
+            ? l.infoCategory(cat.$1.toLowerCase(), cat.$2)
+            : l.infoCategoryFor(cat.$1.toLowerCase(), platform, cat.$2)
       else if (platform != null)
-        'Known malware that targets $platform.',
-      if (pua)
-        'Marked as a potentially unwanted application: often legitimate software that behaves in ways many '
-            'people don’t want.',
-      if (unofficial) 'Found by a third-party signature set rather than ClamAV’s own database.',
+        l.infoPlatform(platform),
+      if (pua) l.infoPua,
+      if (unofficial) l.infoUnofficial,
     ];
     return ThreatInfo(
       name: raw,
       platform: platform,
-      category: isTest ? 'Test file' : cat?.$1,
+      category: isTest ? l.catTest : cat?.$1,
       family: family == null || family.isEmpty ? null : family,
-      summary: sentences.isEmpty ? 'Known malware according to the signature database.' : sentences.join(' '),
+      summary: sentences.isEmpty ? l.infoKnown : sentences.join(' '),
       isTest: isTest,
       unofficial: unofficial,
       pua: pua,

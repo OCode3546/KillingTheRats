@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../models/scan_models.dart';
 import '../settings/settings_controller.dart';
+import '../../l10n/labels.dart';
 
 class UpdateState {
   const UpdateState({this.running = false, this.lastAttempt, this.lastSuccess, this.lastError, this.progress});
@@ -139,13 +140,13 @@ class UpdateController extends Notifier<UpdateState> {
       await _persist();
       final info = await _applySignatures(reload: outcome.updated);
       if (outcome.updated && info != null) {
-        notifier.show('Virus signatures updated', 'Now using signature version ${info.version}.', tag: 'update');
+        notifier.show(currentL10n().notifSigUpdated, currentL10n().notifSigUpdatedBody(info.version), tag: 'update');
       }
       return true;
     }
     state = state.copyWith(running: false, lastAttempt: now, lastError: outcome.error, clearProgress: true);
     await _persist();
-    notifier.show('Signature update failed', outcome.error ?? 'Unknown error', tag: 'update');
+    notifier.show(currentL10n().notifSigFailed, outcome.error ?? currentL10n().unknown, tag: 'update');
     return false;
   }
 

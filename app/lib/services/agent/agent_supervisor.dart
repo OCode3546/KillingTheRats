@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'agent_connection.dart';
+import '../../l10n/labels.dart';
 
 enum AgentState {
   /// Connecting for the first time.
@@ -130,7 +131,7 @@ class AgentSupervisor {
         _set(
           AgentStatus(
             state == AgentState.ready ? AgentState.restarting : state,
-            message: crashLoop ? 'Protection keeps stopping. Retrying in a minute.' : '$e',
+            message: crashLoop ? currentL10n().agentCrashLoop : '$e',
             restarts: _restarts,
           ),
         );
@@ -159,7 +160,7 @@ class AgentSupervisor {
         ..add(now)
         ..removeWhere((t) => now.difference(t) > const Duration(minutes: 2));
       _log('lost the connection to hs-agent (pid ${conn.info['pid']}); restarting');
-      _set(AgentStatus(AgentState.restarting, message: 'Restarting protection…', restarts: _restarts));
+      _set(AgentStatus(AgentState.restarting, message: currentL10n().agentRestarting, restarts: _restarts));
     }
   }
 
