@@ -30,6 +30,8 @@ jobs:
         env:
           CLAMAV_ROOT: /opt/homebrew/opt/clamav
           KTR_AGENT_BIN: ${{ github.workspace }}/core/build/hs-agent
+          # Homebrew's ClamAV is arm64 only; release.yml builds universal.
+          KTR_EXCLUDED_ARCHS: x86_64
         run: flutter build macos --release
       - name: Ad-hoc sign and DMG
         env:

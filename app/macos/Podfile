@@ -38,5 +38,9 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_macos_build_settings(target)
+    # See Runner/Configs/Release.xcconfig: arm64-only test builds on CI.
+    target.build_configurations.each do |config|
+      config.build_settings['EXCLUDED_ARCHS'] = '$(inherited) $(KTR_EXCLUDED_ARCHS)'
+    end
   end
 end
