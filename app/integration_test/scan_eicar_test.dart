@@ -16,6 +16,7 @@ import 'package:killingtherats/models/scan_models.dart';
 import 'package:killingtherats/services/app_paths.dart';
 import 'package:killingtherats/services/ffi_scanner_service.dart';
 import 'package:killingtherats/services/protection_service.dart';
+import 'package:window_manager/window_manager.dart';
 
 String eicar() =>
     r'X5O!P%@AP[4\PZX54(P^)7CC)7}$EI'
@@ -23,6 +24,14 @@ String eicar() =>
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // The native window starts hidden and main() shows it (start at login with
+  // --hidden). This test doesn't run main(); a hidden window gets no frames,
+  // so every pump() would wait forever.
+  setUpAll(() async {
+    await windowManager.ensureInitialized();
+    await windowManager.show();
+  });
 
   testWidgets('scan a temp folder with generated EICAR through FFI and quarantine it', (tester) async {
     final tmp = await Directory.systemTemp.createTemp('ktr_it');
