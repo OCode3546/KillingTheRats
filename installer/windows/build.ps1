@@ -17,11 +17,20 @@ try {
   $defines = @()
   if ($Feed) { $defines += "--dart-define=KTR_UPDATE_FEED=$Feed" }
   flutter build windows --release @defines
-  if ($LASTEXITCODE -ne 0) { throw 'flutter build windows failed' }
+  if ($LASTEXITCODE -ne 0) {
+    # MSBuild only says "cmake_install.cmake exited with code 1"; rerun the
+    # install script so the log shows CMake's actual message.
+    $install = 'build\windows\x64\cmake_install.cmake'
+    if (Test-Path $install) {
+      Push-Location 'build\windows\x64'
+      try { cmake -DBUILD_TYPE=Release -P cmake_install.cmake } finally { Pop-Location }
+    }
+    throw 'flutter build windows failed'
+  }
 } finally { Pop-Location }
 
 $out = Join-Path $root 'app\build\windows\x64\runner\Release'
-foreach ($required in 'killingtherats.exe', 'hs_core_ffi.dll', 'hs-agent.exe', 'freshclam.exe', 'data\rules\yara\MANIFEST.sha256') {
+foreach ($required in 'killingtherats.exe', 'hs_core_ffi.dll', 'hs-agent.exe', 'freshclam.exe', 'certs\clamav.crt', 'data\rules\yara\MANIFEST.sha256') {
   if (-not (Test-Path (Join-Path $out $required))) { throw "missing from the build: $required" }
 }
 

@@ -237,6 +237,9 @@ static int verify_catalog_alg(HANDLE f, const wchar_t *path, const wchar_t *alg,
                 wc.pbCalculatedFileHash = hash;
                 wc.cbCalculatedFileHash = len;
                 wc.hMemberFile = f;
+                /* Without it WinVerifyTrust re-hashes the member with SHA-1
+                 * and a SHA-256 catalog entry never matches. */
+                wc.hCatAdmin = admin;
                 WINTRUST_DATA wd;
                 memset(&wd, 0, sizeof wd);
                 wd.dwUnionChoice = WTD_CHOICE_CATALOG;
@@ -260,7 +263,13 @@ static int verify_catalog(const wchar_t *path, char *signer, uint32_t cap, LONG 
                            OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return 0;
     int found = verify_catalog_alg(f, path, BCRYPT_SHA256_ALGORITHM, signer, cap, status);
-    if (!found) found = verify_catalog_alg(f, path, NULL, signer, cap, status);
+    if (!found || *status != ERROR_SUCCESS) {
+        LONG sha1_status = 0;
+        if (verify_catalog_alg(f, path, NULL, signer, cap, &sha1_status)) {
+            found = 1;
+            *status = sha1_status;
+        }
+    }
     CloseHandle(f);
     return found;
 }

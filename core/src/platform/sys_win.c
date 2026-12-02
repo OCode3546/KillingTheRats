@@ -265,6 +265,53 @@ void hs_plat_close(int fd) {
     if (fd >= 0) _close(fd);
 }
 
+/* libclamav.dll (the official build) links the release UCRT, ucrtbase.dll,
+ * and calls _get_osfhandle/_fstat64 on the descriptors it is given, even on
+ * a cl_fmap made from a handle. A descriptor from the debug CRT (Debug builds
+ * of the core, the tests and the Flutter plugin) is invalid there and the
+ * UCRT fails fast with 0xc0000409. So libclamav gets its own descriptor,
+ * opened by ucrtbase.dll on a duplicate of the same OS handle. In Release
+ * builds both tables are the same and this is merely a second descriptor. */
+typedef int(__cdecl *hs_open_osfhandle_fn)(intptr_t, int);
+typedef int(__cdecl *hs_close_fn)(int);
+static hs_open_osfhandle_fn g_clam_open;
+static hs_close_fn          g_clam_close;
+static INIT_ONCE            g_clam_once = INIT_ONCE_STATIC_INIT;
+
+static BOOL CALLBACK clam_crt_init(PINIT_ONCE once, PVOID param, PVOID *ctx) {
+    (void)once;
+    (void)param;
+    (void)ctx;
+    HMODULE m = GetModuleHandleW(L"ucrtbase.dll"); /* loaded by libclamav.dll */
+    if (m) {
+        g_clam_open = (hs_open_osfhandle_fn)(void (*)(void))GetProcAddress(m, "_open_osfhandle");
+        g_clam_close = (hs_close_fn)(void (*)(void))GetProcAddress(m, "_close");
+    }
+    if (!g_clam_open || !g_clam_close) {
+        g_clam_open = NULL;
+        g_clam_close = NULL;
+    }
+    return TRUE;
+}
+
+int hs_plat_clam_fd(int fd) {
+    InitOnceExecuteOnce(&g_clam_once, clam_crt_init, NULL, NULL);
+    if (!g_clam_open) return fd; /* no release UCRT in the process: libclamav shares ours */
+    HANDLE h = (HANDLE)_get_osfhandle(fd);
+    if (h == INVALID_HANDLE_VALUE) return -1;
+    HANDLE dup = NULL;
+    if (!DuplicateHandle(GetCurrentProcess(), h, GetCurrentProcess(), &dup, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+        return -1;
+    }
+    int cfd = g_clam_open((intptr_t)dup, _O_RDONLY | _O_BINARY);
+    if (cfd < 0) CloseHandle(dup);
+    return cfd;
+}
+
+void hs_plat_clam_fd_close(int clam_fd, int fd) {
+    if (clam_fd >= 0 && clam_fd != fd && g_clam_close) g_clam_close(clam_fd);
+}
+
 long long hs_plat_pread(int fd, void *buf, size_t n, uint64_t offset) {
     HANDLE h = (HANDLE)_get_osfhandle(fd);
     if (h == INVALID_HANDLE_VALUE) return -1;

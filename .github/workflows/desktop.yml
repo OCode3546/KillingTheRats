@@ -14,6 +14,7 @@ jobs:
   macos:
     name: macOS app (Xcode build, integration test, DMG)
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -24,9 +25,6 @@ jobs:
         run: |
           cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release -DHS_CORE_BUILD_TESTS=OFF -DHS_WERROR=ON
           cmake --build core/build -j --target hs-agent
-      - name: Integration test (real window, real core)
-        working-directory: app
-        run: flutter test integration_test -d macos
       - name: Release build (bundles hs-agent, freshclam and every dylib)
         working-directory: app
         env:
@@ -45,10 +43,16 @@ jobs:
           name: macos-test-dmg
           path: KillingTheRats-test.dmg
           retention-days: 14
+      # After the upload, so a test failure still leaves a DMG to try.
+      - name: Integration test (real window, real core)
+        working-directory: app
+        timeout-minutes: 20
+        run: flutter test integration_test -d macos
 
   windows:
     name: Windows app (build + Inno Setup installer)
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

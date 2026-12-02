@@ -8,6 +8,7 @@ jobs:
   core-macos:
     name: C core (macOS${{ matrix.sanitize == 'ON' && ', ASan/UBSan' || '' }})
     runs-on: macos-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +26,7 @@ jobs:
   core-macos-tsan:
     name: C core (macOS, ThreadSanitizer, watcher)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install clamav
@@ -39,6 +41,7 @@ jobs:
   agent-macos:
     name: hs-agent end to end (macOS)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -61,6 +64,7 @@ jobs:
   fuzz:
     name: Fuzzers (libFuzzer, 2 min each)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install clamav yara llvm
@@ -78,6 +82,7 @@ jobs:
   core-windows:
     name: C core (Windows)
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: ClamAV (official build), OpenSSL and YARA
@@ -92,6 +97,7 @@ jobs:
   flutter:
     name: Flutter (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +143,7 @@ jobs:
   ffi-macos:
     name: FFI bridge against the real core (macOS)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

@@ -86,8 +86,14 @@ typedef struct {
 int   hs_plat_stat_path(const char *path, hs_plat_stat *st);  /* follows symlinks */
 int   hs_plat_lstat_path(const char *path, hs_plat_stat *st); /* does not follow symlinks */
 int   hs_plat_chmod(const char *path, uint32_t mode);         /* no-op on Windows */
-int   hs_plat_open_read(const char *path, int *out_fd);       /* CRT fd for libclamav */
+int   hs_plat_open_read(const char *path, int *out_fd);       /* CRT fd (ours) */
 void  hs_plat_close(int fd);
+/* A descriptor for `fd` that is valid inside libclamav's C runtime, or -1.
+ * POSIX: `fd` itself. Windows: the official libclamav.dll uses the release
+ * UCRT, while Debug builds of the core use the debug CRT, whose descriptor
+ * table is separate (sys_win.c). Release it with hs_plat_clam_fd_close. */
+int   hs_plat_clam_fd(int fd);
+void  hs_plat_clam_fd_close(int clam_fd, int fd);
 /* Reads up to n bytes at `offset` (ignores the file position). Returns the
  * byte count (0 at end of file) or -1. */
 long long hs_plat_pread(int fd, void *buf, size_t n, uint64_t offset);
