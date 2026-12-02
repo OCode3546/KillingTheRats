@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'http_fetch.dart';
+import '../l10n/labels.dart';
 
 /// What VirusTotal knows about a file hash.
 class VtReport {
@@ -109,14 +110,14 @@ class VirusTotalClient {
     try {
       res = await _fetch(Uri.https('www.virustotal.com', '/api/v3/files/$sha256'), headers: {'x-apikey': apiKey});
     } on Object catch (e) {
-      throw VirusTotalException('Could not reach VirusTotal: $e');
+      throw VirusTotalException(currentL10n().vtUnreachable('$e'));
     }
     final report = switch (res.status) {
       200 => _parse(sha256, res.body),
       404 => VtReport(sha256: sha256, found: false),
-      401 || 403 => throw const VirusTotalException('VirusTotal rejected the API key. Check it in Settings.'),
-      429 => throw const VirusTotalException('VirusTotal quota reached. Try again in a minute (or tomorrow).'),
-      _ => throw VirusTotalException('VirusTotal answered with HTTP ${res.status}.'),
+      401 || 403 => throw VirusTotalException(currentL10n().vtKeyRejected),
+      429 => throw VirusTotalException(currentL10n().vtQuota),
+      _ => throw VirusTotalException(currentL10n().vtHttp(res.status)),
     };
     _cache[sha256] = report;
     return report;
@@ -140,7 +141,7 @@ class VirusTotalClient {
         name: attrs['meaningful_name'] as String?,
       );
     } on Object {
-      throw const VirusTotalException('VirusTotal sent an answer KillingTheRats could not read.');
+      throw VirusTotalException(currentL10n().vtUnreadable);
     }
   }
 }

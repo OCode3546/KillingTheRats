@@ -15,6 +15,7 @@ import '../services/agent/agent_supervisor.dart';
 import '../services/tray_service.dart';
 import 'providers.dart';
 import 'routes.dart';
+import '../l10n/labels.dart';
 
 /// Makes the app behave like a background security app (L7): tray icon and
 /// menu, close-to-tray, notifications, start at login, and the timers for
@@ -118,20 +119,21 @@ class DesktopIntegration {
     final prot = _read(protectionControllerProvider);
     final scanning = _read(scanControllerProvider).isScanning;
     final paused = prot.phase == ProtectionPhase.paused;
+    final l = currentL10n();
     final (TrayStatus icon, String text) = switch (status.kind) {
-      DashboardStatusKind.threats => (TrayStatus.danger, '${status.pendingThreats} threat(s) need attention'),
-      DashboardStatusKind.signaturesMissing => (TrayStatus.danger, 'Virus signatures missing'),
-      DashboardStatusKind.engineError => (TrayStatus.danger, 'Scanner unavailable'),
-      DashboardStatusKind.outOfDate => (TrayStatus.warning, 'Signatures out of date'),
-      DashboardStatusKind.loading => (TrayStatus.warning, 'Starting…'),
+      DashboardStatusKind.threats => (TrayStatus.danger, l.trayThreats(status.pendingThreats)),
+      DashboardStatusKind.signaturesMissing => (TrayStatus.danger, l.statusMissingTitle),
+      DashboardStatusKind.engineError => (TrayStatus.danger, l.statusEngineErrorTitle),
+      DashboardStatusKind.outOfDate => (TrayStatus.warning, l.statusOutOfDateTitle),
+      DashboardStatusKind.loading => (TrayStatus.warning, l.protectionStarting),
       DashboardStatusKind.protected =>
         paused || prot.phase == ProtectionPhase.off
-            ? (TrayStatus.paused, paused ? 'Real-time protection paused' : 'Real-time protection off')
-            : (TrayStatus.protected, 'You’re protected'),
+            ? (TrayStatus.paused, paused ? l.trayPaused : l.trayOff)
+            : (TrayStatus.protected, l.statusProtectedTitle),
     };
     return TrayState(
       status: icon,
-      tooltip: 'KillingTheRats: $text${scanning ? ' · scanning' : ''}',
+      tooltip: 'KillingTheRats: $text${scanning ? ' · ${l.trayScanning}' : ''}',
       paused: paused,
       scanning: scanning,
     );
@@ -167,19 +169,19 @@ class DesktopIntegration {
     final active = await _read(appWindowProvider).isActive();
     if (active && type != ScanType.scheduled && threats == 0) return;
     final notifier = _read(userNotifierProvider);
+    final l = currentL10n();
+    final name = type.localized(l);
     switch (next) {
       case ScanPhase.finished:
         notifier.show(
-          threats == 0 ? '${type.label} finished' : '${type.label}: $threats threat${threats == 1 ? '' : 's'} found',
-          threats == 0
-              ? 'No threats found in ${s.counters.filesScanned} files.'
-              : 'Open KillingTheRats to quarantine or delete ${threats == 1 ? 'it' : 'them'}.',
+          threats == 0 ? l.notifScanFinished(name) : l.notifScanThreats(name, threats),
+          threats == 0 ? l.notifNoThreatsIn(s.counters.filesScanned) : l.notifOpenToAct(threats),
           tag: 'scan',
         );
       case ScanPhase.failed:
-        notifier.show('${type.label} failed', s.failure ?? 'The scan could not be completed.', tag: 'scan');
+        notifier.show(l.notifScanFailed(name), s.failure ?? l.resultsFailedMessage, tag: 'scan');
       case ScanPhase.cancelled:
-        if (threats > 0) notifier.show('${type.label} cancelled', '$threats threat(s) were found before it stopped.');
+        if (threats > 0) notifier.show(l.notifScanCancelled(name), l.notifFoundBeforeStop(threats));
       default:
         break;
     }

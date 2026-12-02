@@ -15,6 +15,8 @@ import '../detection/detection_controller.dart';
 import '../detection/virustotal_dialog.dart';
 import '../scan/scan_controller.dart';
 import '../threat/threat_details_screen.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
   const ResultsScreen({super.key});
@@ -45,26 +47,21 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   }
 
   Future<void> _delete(List<String> paths) async {
+    final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(paths.length == 1 ? 'Delete this file?' : 'Delete ${paths.length} files?'),
-        content: Text(
-          paths.length == 1
-              ? '“${p.basename(paths.single)}” will be permanently deleted. This can’t be undone.\n\n'
-                    'Quarantine is safer if you’re not sure.'
-              : 'These files will be permanently deleted. This can’t be undone.\n\n'
-                    'Quarantine is safer if you’re not sure.',
-        ),
+        title: Text(l.deleteFilesTitle(paths.length)),
+        content: Text(paths.length == 1 ? l.deleteOneBody(p.basename(paths.single)) : l.deleteManyBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.status.danger,
               foregroundColor: context.status.onDanger,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -76,34 +73,35 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(scanControllerProvider);
     final now = ref.watch(clockProvider)();
+    final l = AppLocalizations.of(context);
 
     if (s.phase == ScanPhase.idle || s.isScanning) {
       return PageFrame(
-        title: 'Results',
+        title: l.resultsTitle,
         child: EmptyState(
           icon: Icons.fact_check_outlined,
-          title: s.isScanning ? 'Scan still running' : 'No results yet',
-          message: s.isScanning ? 'Results appear here when the scan finishes.' : 'Run a scan to see results here.',
+          title: s.isScanning ? l.resultsStillRunning : l.resultsNone,
+          message: s.isScanning ? l.resultsStillRunningMessage : l.resultsNoneMessage,
           action: FilledButton(
             onPressed: () => context.go(s.isScanning ? Routes.scanProgress : Routes.scan),
-            child: Text(s.isScanning ? 'View progress' : 'Choose a scan'),
+            child: Text(s.isScanning ? l.scanViewProgress : l.progressChooseScan),
           ),
         ),
       );
     }
 
-    final type = s.request?.type.label ?? 'Scan';
+    final type = s.request?.type.localized(l) ?? l.scanTitle;
     final threats = s.detections.length;
-    final found = _foundSummary(s.detections);
+    final found = _foundSummary(l, s.detections);
     final title = switch (s.phase) {
-      ScanPhase.failed => 'Scan failed',
-      ScanPhase.cancelled => threats == 0 ? 'Scan cancelled' : 'Scan cancelled · $found',
-      _ => threats == 0 ? 'No threats found' : '$found found',
+      ScanPhase.failed => l.resultsFailed,
+      ScanPhase.cancelled => threats == 0 ? l.resultsCancelled : '${l.resultsCancelled} · $found',
+      _ => threats == 0 ? l.resultsNoThreats : l.resultsFound(found),
     };
     final vt = ref.watch(virusTotalClientProvider) != null;
     final summary = [
       type,
-      '${formatCount(s.counters.filesScanned)} files',
+      l.filesCount(formatCount(s.counters.filesScanned)),
       formatBytes(s.counters.bytesScanned),
       if (s.elapsed(now) != null) formatDuration(s.elapsed(now)!),
       if (s.finishedAt != null) formatDateTime(s.finishedAt!),
@@ -116,7 +114,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         OutlinedButton.icon(
           onPressed: () => context.go(Routes.scan),
           icon: const Icon(Icons.radar, size: 18),
-          label: const Text('New scan'),
+          label: Text(l.resultsNewScan),
         ),
       ],
       child: Column(
@@ -125,7 +123,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           if (s.phase == ScanPhase.failed) ...[
             InfoBanner(
               icon: Icons.error_outline,
-              message: s.failure ?? 'The scan could not be completed.',
+              message: s.failure ?? l.resultsFailedMessage,
               background: context.status.dangerContainer,
               foreground: _onContainer(context, context.status.danger),
             ),
@@ -134,7 +132,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
           if (s.phase == ScanPhase.cancelled) ...[
             InfoBanner(
               icon: Icons.info_outline,
-              message: 'The scan was stopped before it finished, so some files were not checked.',
+              message: l.resultsCancelledMessage,
               background: context.status.warningContainer,
               foreground: _onContainer(context, context.status.warning),
             ),
@@ -146,9 +144,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
               child: EmptyState(
                 icon: Icons.verified_user,
                 color: context.status.safe,
-                title: 'Your files look clean',
-                message: 'No known malware was found in ${formatCount(s.counters.filesScanned)} files.',
-                action: FilledButton(onPressed: () => context.go(Routes.dashboard), child: const Text('Done')),
+                title: l.resultsClean,
+                message: l.resultsCleanMessage(formatCount(s.counters.filesScanned)),
+                action: FilledButton(onPressed: () => context.go(Routes.dashboard), child: Text(l.done)),
               ),
             )
           else if (threats > 0)
@@ -173,13 +171,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 }
 
 /// "2 threats · 1 suspicious file"
-String _foundSummary(List<Detection> ds) {
+String _foundSummary(AppLocalizations l, List<Detection> ds) {
   final suspicious = ds.where((d) => d.isSuspicious).length;
   final threats = ds.length - suspicious;
-  return [
-    if (threats > 0) '$threats threat${threats == 1 ? '' : 's'}',
-    if (suspicious > 0) '$suspicious suspicious file${suspicious == 1 ? '' : 's'}',
-  ].join(' · ');
+  return [if (threats > 0) l.threatsCount(threats), if (suspicious > 0) l.suspiciousFilesCount(suspicious)].join(' · ');
 }
 
 Color _onContainer(BuildContext context, Color accent) =>
@@ -198,23 +193,22 @@ class _ProblemsCard extends StatelessWidget {
     final n = state.counters.errors;
     final denied = state.permissionDenied;
     final showFda = Platform.isMacOS && denied > 0;
+    final l = AppLocalizations.of(context);
     return Card(
       child: Theme(
         data: context.theme.copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           shape: const Border(),
           leading: Icon(Icons.lock_outline, color: context.status.warning),
-          title: Text('${formatCount(n)} file${n == 1 ? '' : 's'} couldn’t be read'),
+          title: Text(l.problemsTitle(n, formatCount(n))),
           subtitle: Text(
             showFda
-                ? 'macOS blocked access to some folders. Give KillingTheRats Full Disk Access to scan them.'
+                ? l.problemsFullDiskAccess
                 : denied > 0
-                ? 'Some files are protected or in use by another program.'
-                : 'These files were skipped.',
+                ? l.problemsProtected
+                : l.problemsSkipped,
           ),
-          trailing: showFda
-              ? FilledButton.tonal(onPressed: _openFullDiskAccess, child: const Text('Open Settings'))
-              : null,
+          trailing: showFda ? FilledButton.tonal(onPressed: _openFullDiskAccess, child: Text(l.openSettings)) : null,
           childrenPadding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
           children: [
             for (final pr in state.problems.take(50))
@@ -231,7 +225,7 @@ class _ProblemsCard extends StatelessWidget {
             if (n > 50)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s),
-                child: Text('…and ${formatCount(n - 50)} more', style: context.text.bodySmall),
+                child: Text(l.andMore(formatCount(n - 50)), style: context.text.bodySmall),
               ),
           ],
         ),
@@ -269,6 +263,7 @@ class _ThreatList extends StatelessWidget {
     final allSelected = pending.isNotEmpty && pending.every((d) => selected.contains(d.path));
     final someSelected = selected.isNotEmpty;
     final targets = selected.toList();
+    final l = AppLocalizations.of(context);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -291,10 +286,10 @@ class _ThreatList extends StatelessWidget {
                           value: allSelected ? true : (someSelected ? null : false),
                           tristate: true,
                           onChanged: pending.isEmpty || busy ? null : (_) => onToggleAll(!allSelected),
-                          semanticLabel: 'Select all threats',
+                          semanticLabel: l.selectAllThreats,
                         ),
                         Text(
-                          someSelected ? '${selected.length} selected' : 'Select all',
+                          someSelected ? l.selectedCount(selected.length) : l.selectAll,
                           style: context.text.labelLarge,
                         ),
                       ],
@@ -307,18 +302,15 @@ class _ThreatList extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: someSelected && !busy ? () => onQuarantine(targets) : null,
                   icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                  label: const Text('Quarantine'),
+                  label: Text(l.quarantineAction),
                 ),
                 const SizedBox(width: Space.s),
                 OutlinedButton(
                   onPressed: someSelected && !busy ? () => onDelete(targets) : null,
-                  child: const Text('Delete'),
+                  child: Text(l.delete),
                 ),
                 const SizedBox(width: Space.s),
-                TextButton(
-                  onPressed: someSelected && !busy ? () => onIgnore(targets) : null,
-                  child: const Text('Ignore'),
-                ),
+                TextButton(onPressed: someSelected && !busy ? () => onIgnore(targets) : null, child: Text(l.ignore)),
               ],
             ),
           ),
@@ -368,6 +360,7 @@ class _ThreatRow extends StatelessWidget {
     final d = detection;
     final name = p.basename(d.path);
     final folder = p.dirname(d.path);
+    final l = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s, Space.m, Space.l, Space.m),
       child: Row(
@@ -375,7 +368,7 @@ class _ThreatRow extends StatelessWidget {
           Checkbox(
             value: selected,
             onChanged: d.needsAttention && !busy ? (v) => onToggle(v ?? false) : null,
-            semanticLabel: 'Select $name',
+            semanticLabel: l.selectFile(name),
           ),
           const SizedBox(width: Space.xs),
           Expanded(
@@ -399,16 +392,14 @@ class _ThreatRow extends StatelessWidget {
                 if (d.isSuspicious || d.source != DetectionSource.clamav) ...[
                   const SizedBox(height: 2),
                   Text(
-                    d.isSuspicious
-                        ? 'Suspicious (${d.source.label}): not known malware, but worth a look. Ignore it if you trust this file.'
-                        : 'Found by ${d.source.label.toLowerCase()}',
+                    d.isSuspicious ? l.suspiciousExplanation(d.source.localized(l)) : l.foundBy(d.source.localized(l)),
                     style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                 ],
                 if (d.error != null) ...[
                   const SizedBox(height: Space.xs),
                   Text(
-                    'Couldn’t complete the action: ${d.error}',
+                    l.actionFailed('${d.error}'),
                     style: context.text.bodySmall?.copyWith(color: context.status.danger),
                   ),
                 ],
@@ -417,7 +408,7 @@ class _ThreatRow extends StatelessWidget {
           ),
           const SizedBox(width: Space.m),
           IconButton(
-            tooltip: 'Details',
+            tooltip: l.details,
             icon: const Icon(Icons.info_outline),
             onPressed: () => context.push(
               Routes.threat,
@@ -426,17 +417,17 @@ class _ThreatRow extends StatelessWidget {
                 threatName: d.threatName,
                 source: d.source,
                 severity: d.severity,
-                status: d.needsAttention ? 'Waiting for your decision' : d.status.name,
+                status: d.needsAttention ? l.statusWaiting : d.status.localized(l),
               ),
             ),
           ),
           if (d.needsAttention) ...[
             Tooltip(
-              message: 'Move to quarantine (recommended)',
-              child: FilledButton.tonal(onPressed: busy ? null : onQuarantine, child: const Text('Quarantine')),
+              message: l.quarantineRecommended,
+              child: FilledButton.tonal(onPressed: busy ? null : onQuarantine, child: Text(l.quarantineAction)),
             ),
             PopupMenuButton<String>(
-              tooltip: 'More actions',
+              tooltip: l.moreActions,
               enabled: !busy,
               onSelected: (v) => switch (v) {
                 'delete' => onDelete(),
@@ -444,9 +435,9 @@ class _ThreatRow extends StatelessWidget {
                 _ => onIgnore(),
               },
               itemBuilder: (_) => [
-                if (onVirusTotal != null) const PopupMenuItem(value: 'vt', child: Text('Check on VirusTotal')),
-                const PopupMenuItem(value: 'delete', child: Text('Delete permanently')),
-                const PopupMenuItem(value: 'ignore', child: Text('Ignore')),
+                if (onVirusTotal != null) PopupMenuItem(value: 'vt', child: Text(l.checkVirusTotal)),
+                PopupMenuItem(value: 'delete', child: Text(l.deletePermanently)),
+                PopupMenuItem(value: 'ignore', child: Text(l.ignore)),
               ],
             ),
           ] else
@@ -474,7 +465,7 @@ class _ThreatChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
-          suspicious ? 'Suspicious · $name' : name,
+          suspicious ? '${AppLocalizations.of(context).suspicious} · $name' : name,
           style: context.text.labelSmall?.copyWith(color: _onContainer(context, accent), fontWeight: FontWeight.w600),
           overflow: TextOverflow.ellipsis,
         ),
@@ -489,11 +480,12 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label, color) = switch (status) {
-      DetectionStatus.quarantined => (Icons.inventory_2, 'Quarantined', context.status.safe),
-      DetectionStatus.deleted => (Icons.delete_outline, 'Deleted', context.status.safe),
-      DetectionStatus.ignored => (Icons.visibility_off_outlined, 'Ignored', context.colors.onSurfaceVariant),
-      DetectionStatus.pending => (Icons.help_outline, 'Pending', context.status.warning),
+    final label = status.localized(AppLocalizations.of(context));
+    final (icon, color) = switch (status) {
+      DetectionStatus.quarantined => (Icons.inventory_2, context.status.safe),
+      DetectionStatus.deleted => (Icons.delete_outline, context.status.safe),
+      DetectionStatus.ignored => (Icons.visibility_off_outlined, context.colors.onSurfaceVariant),
+      DetectionStatus.pending => (Icons.help_outline, context.status.warning),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.m),

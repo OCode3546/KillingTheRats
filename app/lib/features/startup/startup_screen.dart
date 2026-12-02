@@ -12,6 +12,8 @@ import '../detection/detection_controller.dart';
 import '../detection/virustotal_dialog.dart';
 import '../onboarding/onboarding_screen.dart' show isMacOSProvider;
 import 'startup_controller.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 class StartupScreen extends ConsumerStatefulWidget {
   const StartupScreen({super.key});
@@ -30,14 +32,15 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     final ctrl = ref.read(startupControllerProvider.notifier);
     final isMac = ref.watch(isMacOSProvider);
     final vt = ref.watch(virusTotalClientProvider) != null;
+    final l = AppLocalizations.of(context);
 
     if (!service.isSupported) {
-      return const PageFrame(
-        title: 'Startup Items',
+      return PageFrame(
+        title: l.startupTitle,
         child: EmptyState(
           icon: Icons.rocket_launch_outlined,
-          title: 'Not available on this system',
-          message: 'Startup items can be checked on macOS and Windows.',
+          title: l.startupUnsupported,
+          message: l.startupUnsupportedMessage,
         ),
       );
     }
@@ -48,19 +51,18 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     final suspicious = s.suspiciousCount;
 
     return PageFrame(
-      title: 'Startup Items',
+      title: l.startupTitle,
       subtitle: s.loaded
-          ? '${all.length} item${all.length == 1 ? '' : 's'} start with your computer'
-                '${suspicious == 0 ? '' : ' · $suspicious suspicious'}'
-          : 'What starts with your computer, and whether it’s signed',
+          ? '${l.startupCount(all.length)}${suspicious == 0 ? '' : ' · ${l.startupSuspiciousCount(suspicious)}'}'
+          : l.startupSubtitle,
       actions: [
         if (isMac)
           OutlinedButton.icon(
             onPressed: s.loginItemsLoading ? null : ctrl.loadLoginItems,
             icon: const Icon(Icons.login, size: 18),
-            label: Text(s.loginItemsLoaded ? 'Login Items checked' : 'Check Login Items'),
+            label: Text(s.loginItemsLoaded ? l.startupLoginChecked : l.startupCheckLogin),
           ),
-        IconButton(tooltip: 'Refresh', onPressed: s.loading ? null : ctrl.refresh, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: l.refresh, onPressed: s.loading ? null : ctrl.refresh, icon: const Icon(Icons.refresh)),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +70,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
           if (s.error != null) ...[
             InfoBanner(
               icon: Icons.error_outline,
-              message: 'Startup items could not be listed: ${s.error}',
+              message: l.startupListError('${s.error}'),
               background: context.status.dangerContainer,
               foreground: context.colors.onSurface,
             ),
@@ -77,10 +79,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
           if (suspicious > 0) ...[
             InfoBanner(
               icon: Icons.warning_amber_rounded,
-              message:
-                  '$suspicious item${suspicious == 1 ? ' looks' : 's look'} unusual. Suspicious doesn’t mean malware: '
-                  'check that you recognise ${suspicious == 1 ? 'it' : 'them'}, scan the program, '
-                  'or turn ${suspicious == 1 ? 'it' : 'them'} off.',
+              message: l.startupSuspiciousBanner(suspicious),
               background: context.status.warningContainer,
               foreground: context.colors.onSurface,
             ),
@@ -108,7 +107,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: FilterChip(
-                label: Text('Show ${isMac ? 'Apple' : 'Microsoft'} items ($hidden)'),
+                label: Text(l.startupShowSystem(isMac ? 'Apple' : 'Microsoft', hidden)),
                 selected: _showSystem,
                 onSelected: (v) => setState(() => _showSystem = v),
               ),
@@ -120,11 +119,11 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (shown.isEmpty && s.error == null)
-            const Card(
+            Card(
               child: EmptyState(
                 icon: Icons.rocket_launch_outlined,
-                title: 'Nothing to show',
-                message: 'No third-party programs start with your computer.',
+                title: l.startupNothing,
+                message: l.startupNothingMessage,
               ),
             )
           else if (shown.isNotEmpty)
@@ -146,8 +145,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
                         if (started) {
                           context.go(Routes.scanProgress);
                         } else {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(const SnackBar(content: Text('A scan is already running.')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.scanAlreadyRunning)));
                         }
                       },
                       onVirusTotal: () => showVirusTotalDialog(context, ref, shown[i].program!),
@@ -184,6 +182,7 @@ class _StartupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = item;
+    final l = AppLocalizations.of(context);
     final (icon, color) = i.suspicious
         ? (Icons.warning_amber_rounded, context.status.warning)
         : i.signature.isTrusted
@@ -191,7 +190,7 @@ class _StartupRow extends StatelessWidget {
         : (Icons.help_outline, context.colors.onSurfaceVariant);
     final reasons = [
       for (final f in i.flags)
-        if (f != StartupFlag.unsigned && f != StartupFlag.adhoc) f.description,
+        if (f != StartupFlag.unsigned && f != StartupFlag.adhoc) f.localized(l),
     ];
     final muted = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
     final canScan = i.program != null && i.programExists;
@@ -203,7 +202,7 @@ class _StartupRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, color: color, semanticLabel: i.suspicious ? 'Suspicious' : null),
+            child: Icon(icon, color: color, semanticLabel: i.suspicious ? l.suspicious : null),
           ),
           const SizedBox(width: Space.m),
           Expanded(
@@ -216,16 +215,16 @@ class _StartupRow extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(i.name, style: context.text.titleSmall),
-                    _Tag(i.kind.label),
-                    if (i.systemWide) const _Tag('All users'),
-                    if (!i.enabled) const _Tag('Off'),
-                    if (i.suspicious) _Tag('Suspicious', color: context.status.warning),
+                    _Tag(i.kind.localized(l)),
+                    if (i.systemWide) _Tag(l.startupAllUsers),
+                    if (!i.enabled) _Tag(l.off),
+                    if (i.suspicious) _Tag(l.suspicious, color: context.status.warning),
                   ],
                 ),
                 const SizedBox(height: 2),
                 MiddleEllipsisText(i.command ?? i.program ?? i.location, style: muted),
                 const SizedBox(height: 2),
-                Text(_signatureLine(i), style: muted?.copyWith(color: i.signature.isTrusted ? null : color)),
+                Text(_signatureLine(l, i), style: muted?.copyWith(color: i.signature.isTrusted ? null : color)),
                 for (final r in reasons) Text('• $r', style: muted),
               ],
             ),
@@ -238,7 +237,7 @@ class _StartupRow extends StatelessWidget {
             )
           else
             PopupMenuButton<String>(
-              tooltip: 'Actions for ${i.name}',
+              tooltip: l.startupActionsFor(i.name),
               onSelected: (v) {
                 switch (v) {
                   case 'scan':
@@ -254,17 +253,17 @@ class _StartupRow extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'scan', enabled: canScan, child: const Text('Scan program')),
-                if (virusTotal) PopupMenuItem(value: 'vt', enabled: canScan, child: const Text('Check on VirusTotal')),
+                PopupMenuItem(value: 'scan', enabled: canScan, child: Text(l.startupScanProgram)),
+                if (virusTotal) PopupMenuItem(value: 'vt', enabled: canScan, child: Text(l.checkVirusTotal)),
                 if (i.enabled)
                   PopupMenuItem(
                     value: 'off',
                     enabled: canToggle,
-                    child: Text(canToggle ? 'Turn off' : 'Turn off (needs admin)'),
+                    child: Text(canToggle ? l.startupTurnOff : l.startupTurnOffAdmin),
                   )
                 else
-                  PopupMenuItem(value: 'on', enabled: canToggle, child: const Text('Turn back on')),
-                const PopupMenuItem(value: 'copy', child: Text('Copy location')),
+                  PopupMenuItem(value: 'on', enabled: canToggle, child: Text(l.startupTurnOn)),
+                PopupMenuItem(value: 'copy', child: Text(l.startupCopyLocation)),
               ],
             ),
         ],
@@ -272,15 +271,15 @@ class _StartupRow extends StatelessWidget {
     );
   }
 
-  static String _signatureLine(StartupItem i) {
-    if (i.program == null) return 'Program unknown';
-    if (!i.programExists) return 'Program not found';
+  static String _signatureLine(AppLocalizations l, StartupItem i) {
+    if (i.program == null) return l.sigProgramUnknown;
+    if (!i.programExists) return l.sigProgramMissing;
     return switch (i.signature) {
-      SignatureState.system || SignatureState.signed => 'Signed by ${i.signer ?? 'a known developer'}',
-      SignatureState.invalid => 'Signature does not verify',
-      SignatureState.adhoc => 'Ad-hoc signed (no developer identity)',
-      SignatureState.unsigned => 'Unsigned',
-      SignatureState.unknown => 'Signature not checked',
+      SignatureState.system || SignatureState.signed => l.sigSignedBy(i.signer ?? l.sigKnownDeveloper),
+      SignatureState.invalid => l.sigInvalid,
+      SignatureState.adhoc => l.sigAdhoc,
+      SignatureState.unsigned => l.sigUnsigned,
+      SignatureState.unknown => l.sigUnknown,
     };
   }
 }

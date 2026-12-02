@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'http_fetch.dart';
+import '../l10n/labels.dart';
 
 class HashListUpdate {
   const HashListUpdate({required this.added, required this.total});
@@ -68,23 +69,21 @@ class HashListUpdater {
   Future<HashListUpdate> update({required String authKey}) async {
     final key = authKey.trim();
     if (key.isEmpty) {
-      throw const HashListException(
-        'MalwareBazaar needs a free abuse.ch Auth-Key ($authPortal). Add it in Settings → Detection.',
-      );
+      throw HashListException(currentL10n().hashNeedsKey(authPortal));
     }
     final HttpResult res;
     try {
       res = await _fetch(source(key));
     } on Object catch (e) {
       // Not "$e" with the URL: it contains the key.
-      throw HashListException('Could not reach MalwareBazaar (${e.runtimeType}).');
+      throw HashListException(currentL10n().hashUnreachable('${e.runtimeType}'));
     }
     if (res.status == 401 || res.status == 403) {
-      throw const HashListException('MalwareBazaar rejected the Auth-Key. Check it in Settings → Detection.');
+      throw HashListException(currentL10n().hashKeyRejected);
     }
-    if (res.status != 200) throw HashListException('MalwareBazaar answered with HTTP ${res.status}.');
+    if (res.status != 200) throw HashListException(currentL10n().hashHttp(res.status));
     final fresh = parse(res.body);
-    if (fresh.isEmpty) throw const HashListException('The downloaded hash list was empty.');
+    if (fresh.isEmpty) throw HashListException(currentL10n().hashEmpty);
 
     await Directory(dir).create(recursive: true);
     final f = File(file);

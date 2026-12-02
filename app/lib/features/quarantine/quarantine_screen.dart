@@ -12,6 +12,8 @@ import '../../app/widgets.dart';
 import '../../models/history_models.dart';
 import '../../services/scanner_service.dart';
 import '../history/history_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 /// Asks where to put a restored file; overridden in tests.
 final restoreLocationPickerProvider = Provider<Future<String?> Function(String suggestedPath)>(
@@ -19,7 +21,7 @@ final restoreLocationPickerProvider = Provider<Future<String?> Function(String s
     final loc = await getSaveLocation(
       initialDirectory: p.dirname(suggested),
       suggestedName: p.basename(suggested),
-      confirmButtonText: 'Restore here',
+      confirmButtonText: currentL10n().quarantineRestoreHere,
     );
     return loc?.path;
   },
@@ -52,23 +54,24 @@ class _QuarantineScreenState extends ConsumerState<QuarantineScreen> {
 
   Future<void> _restore(QuarantineItem item) => _guard(item, () async {
     final service = ref.read(quarantineServiceProvider);
+    final l = AppLocalizations.of(context);
     try {
       await service.restore(item);
-      _snack('${p.basename(item.originalPath)} was restored.');
+      _snack(l.quarantineRestored(p.basename(item.originalPath)));
     } on RestoreDestinationException catch (e) {
       if (!mounted) return;
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Choose where to restore'),
+          title: Text(l.quarantineChooseWhere),
           content: Text(
             e.conflict == RestoreConflict.fileExists
-                ? 'There is already a file at\n${e.path}\n\nPick another name or folder for the restored file.'
-                : 'The original folder no longer exists:\n${p.dirname(e.path)}\n\nPick a folder for the restored file.',
+                ? l.quarantineFileExists(e.path)
+                : l.quarantineFolderGone(p.dirname(e.path)),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose…')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.choose)),
           ],
         ),
       );
@@ -76,28 +79,26 @@ class _QuarantineScreenState extends ConsumerState<QuarantineScreen> {
       final dest = await ref.read(restoreLocationPickerProvider)(item.originalPath);
       if (dest == null) return;
       await service.restore(item, destination: dest);
-      _snack('${p.basename(item.originalPath)} was restored to $dest.');
+      _snack(l.quarantineRestoredTo(p.basename(item.originalPath), dest));
     }
   });
 
   Future<void> _delete(QuarantineItem item) async {
+    final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete permanently?'),
-        content: Text(
-          '“${p.basename(item.originalPath)}” (${item.threatName}) will be removed from quarantine and '
-          'deleted for good. This can’t be undone.',
-        ),
+        title: Text(l.quarantineDeleteTitle),
+        content: Text(l.quarantineDeleteBody(p.basename(item.originalPath), item.threatName)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.status.danger,
               foregroundColor: context.status.onDanger,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete permanently'),
+            child: Text(l.deletePermanently),
           ),
         ],
       ),
@@ -113,22 +114,23 @@ class _QuarantineScreenState extends ConsumerState<QuarantineScreen> {
   Widget build(BuildContext context) {
     final items = ref.watch(quarantineItemsProvider);
     final now = ref.watch(clockProvider)();
+    final l = AppLocalizations.of(context);
 
     return PageFrame(
-      title: 'Quarantine',
-      subtitle: 'Files here are encoded and locked away, so they can’t run. Restore them if they are safe.',
+      title: l.quarantineTitle,
+      subtitle: l.quarantineSubtitle,
       child: items.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Card(
-          child: EmptyState(icon: Icons.error_outline, title: 'Couldn’t read the quarantine list', message: '$e'),
+          child: EmptyState(icon: Icons.error_outline, title: l.quarantineReadError, message: '$e'),
         ),
         data: (list) => list.isEmpty
             ? Card(
                 child: EmptyState(
                   icon: Icons.inventory_2_outlined,
-                  title: 'Quarantine is empty',
-                  message: 'When a scan finds a threat, choose Quarantine to lock it away here.',
-                  action: OutlinedButton(onPressed: () => context.go(Routes.scan), child: const Text('Run a scan')),
+                  title: l.quarantineEmpty,
+                  message: l.quarantineEmptyMessage,
+                  action: OutlinedButton(onPressed: () => context.go(Routes.scan), child: Text(l.runAScan)),
                 ),
               )
             : Card(
@@ -172,6 +174,7 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.m, Space.m),
       child: Row(
@@ -185,13 +188,13 @@ class _ItemRow extends StatelessWidget {
                 Text(p.basename(item.originalPath), style: context.text.titleSmall, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(
-                  '${item.threatName} · ${formatBytes(item.size)} · quarantined ${formatRelative(item.quarantinedAt, now)}',
+                  '${item.threatName} · ${formatBytes(item.size)} · ${l.quarantinedAgo(formatRelative(item.quarantinedAt, now))}',
                   style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                 ),
                 Tooltip(
                   message: 'SHA-256 ${item.sha256}',
                   child: MiddleEllipsisText(
-                    'From ${p.dirname(item.originalPath)}',
+                    l.quarantineFrom(p.dirname(item.originalPath)),
                     style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                 ),
@@ -206,12 +209,12 @@ class _ItemRow extends StatelessWidget {
           const SizedBox(width: Space.m),
           if (busy) const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: Space.s),
-          OutlinedButton(onPressed: busy ? null : onRestore, child: const Text('Restore')),
+          OutlinedButton(onPressed: busy ? null : onRestore, child: Text(l.restore)),
           const SizedBox(width: Space.s),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: context.status.danger),
             onPressed: busy ? null : onDelete,
-            child: const Text('Delete permanently'),
+            child: Text(l.deletePermanently),
           ),
         ],
       ),

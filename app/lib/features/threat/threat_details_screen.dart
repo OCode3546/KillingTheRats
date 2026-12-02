@@ -14,6 +14,8 @@ import '../../app/widgets.dart';
 import '../../models/scan_models.dart';
 import '../settings/settings_screen.dart' show InfoRow, SettingsSection, openFolderProvider;
 import 'threat_info.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 /// What the details page shows; built from a live result or a history row.
 class ThreatDetailsArgs {
@@ -101,19 +103,20 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final a = widget.args;
+    final l = AppLocalizations.of(context);
     if (a == null) {
       return PageFrame(
-        title: 'Threat details',
+        title: l.threatTitle,
         child: EmptyState(
           icon: Icons.search_off,
-          title: 'Nothing selected',
-          message: 'Open a finding from scan results or history.',
-          action: OutlinedButton(onPressed: () => context.go(Routes.history), child: const Text('Go to History')),
+          title: l.threatNothingSelected,
+          message: l.threatNothingSelectedMessage,
+          action: OutlinedButton(onPressed: () => context.go(Routes.history), child: Text(l.threatGoToHistory)),
         ),
       );
     }
-    final info = ThreatInfo.parse(a.threatName);
-    if (a.source == DetectionSource.behavior) return _behavior(context, a, info);
+    final info = ThreatInfo.parse(a.threatName, l);
+    if (a.source == DetectionSource.behavior) return _behavior(context, l, a, info);
     final suspicious = a.severity == Severity.suspicious;
     final openUrl = ref.read(openUrlProvider);
     final color = info.isTest
@@ -124,12 +127,12 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
 
     return PageFrame(
       title: a.threatName,
-      subtitle: suspicious ? 'Suspicious file · needs your judgment' : 'Known threat',
+      subtitle: suspicious ? l.threatSuspiciousSubtitle : l.threatKnown,
       actions: [
         OutlinedButton.icon(
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.history),
           icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Back'),
+          label: Text(l.back),
         ),
       ],
       child: Column(
@@ -147,7 +150,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('What this means', style: context.text.titleMedium),
+                        Text(l.threatWhatThisMeans, style: context.text.titleMedium),
                         const SizedBox(height: Space.s),
                         Text(info.summary, style: context.text.bodyMedium),
                         const SizedBox(height: Space.m),
@@ -157,9 +160,9 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                           children: [
                             if (info.category != null) Chip(label: Text(info.category!)),
                             if (info.platform != null) Chip(label: Text(info.platform!)),
-                            if (info.family != null) Chip(label: Text('Family: ${info.family}')),
-                            Chip(label: Text('Found by ${a.source.label}')),
-                            if (info.pua) const Chip(label: Text('Potentially unwanted')),
+                            if (info.family != null) Chip(label: Text(l.threatFamily(info.family!))),
+                            Chip(label: Text(l.foundBy(a.source.localized(l)))),
+                            if (info.pua) Chip(label: Text(l.threatPua)),
                           ],
                         ),
                       ],
@@ -171,19 +174,17 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'File',
+            title: l.threatFile,
             children: [
-              InfoRow(label: 'Name', value: p.basename(a.path), selectable: true),
-              InfoRow(label: 'Folder', value: p.dirname(a.path), selectable: true),
+              InfoRow(label: l.threatName, value: p.basename(a.path), selectable: true),
+              InfoRow(label: l.threatFolder, value: p.dirname(a.path), selectable: true),
               InfoRow(
-                label: 'On disk',
-                value: _exists
-                    ? 'Yes${_size == null ? '' : ' · ${formatBytes(_size!)}'}'
-                    : 'No (moved, quarantined or deleted)',
+                label: l.threatOnDisk,
+                value: _exists ? '${l.yes}${_size == null ? '' : ' · ${formatBytes(_size!)}'}' : l.threatNotOnDisk,
               ),
-              InfoRow(label: 'SHA-256', value: _sha ?? (_hashing ? 'Calculating…' : 'Unknown'), selectable: true),
-              if (a.status != null) InfoRow(label: 'Status', value: a.status!),
-              if (a.detectedAt != null) InfoRow(label: 'Detected', value: formatDateTime(a.detectedAt!)),
+              InfoRow(label: 'SHA-256', value: _sha ?? (_hashing ? l.calculating : l.unknown), selectable: true),
+              if (a.status != null) InfoRow(label: l.status, value: a.status!),
+              if (a.detectedAt != null) InfoRow(label: l.detected, value: formatDateTime(a.detectedAt!)),
             ],
           ),
           const SizedBox(height: Space.l),
@@ -196,26 +197,26 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                   Uri.https('duckduckgo.com', '/', {'q': '"${info.name.replaceAll('.UNOFFICIAL', '')}" malware'}),
                 ),
                 icon: const Icon(Icons.travel_explore, size: 18),
-                label: const Text('Search online'),
+                label: Text(l.threatSearchOnline),
               ),
               if (_sha != null)
                 OutlinedButton.icon(
                   // Opens VirusTotal's page for this hash; nothing is uploaded.
                   onPressed: () => openUrl(Uri.https('www.virustotal.com', '/gui/file/$_sha')),
                   icon: const Icon(Icons.fingerprint, size: 18),
-                  label: const Text('Look up hash on VirusTotal'),
+                  label: Text(l.threatLookupVt),
                 ),
               if (_sha != null)
                 OutlinedButton.icon(
                   onPressed: () => Clipboard.setData(ClipboardData(text: _sha!)),
                   icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copy hash'),
+                  label: Text(l.threatCopyHash),
                 ),
               if (_exists)
                 OutlinedButton.icon(
                   onPressed: () => ref.read(openFolderProvider)(p.dirname(a.path)),
                   icon: const Icon(Icons.folder_open, size: 18),
-                  label: Text(Platform.isMacOS ? 'Show in Finder' : 'Show in folder'),
+                  label: Text(Platform.isMacOS ? l.showInFinder : l.showInFolder),
                 ),
             ],
           ),
@@ -225,21 +226,16 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
   }
 
   /// Phase 11 ransomware alert: a folder, what to do now, no file actions.
-  Widget _behavior(BuildContext context, ThreatDetailsArgs a, ThreatInfo info) {
-    const steps = [
-      'If you did not just encrypt, compress or convert these files yourself, act now.',
-      'Disconnect from the internet (Wi-Fi off, cable out) and unplug backup drives so they stay safe.',
-      'Save your work and quit apps you do not recognise; then restart the computer.',
-      'Run a Full Scan. Restore damaged files from a backup taken before the alert, not from synced copies.',
-    ];
+  Widget _behavior(BuildContext context, AppLocalizations l, ThreatDetailsArgs a, ThreatInfo info) {
+    final steps = [l.ransomStep1, l.ransomStep2, l.ransomStep3, l.ransomStep4];
     return PageFrame(
-      title: 'Possible ransomware activity',
-      subtitle: 'Suspicious activity · needs your judgment',
+      title: l.ransomTitle,
+      subtitle: l.ransomSubtitle,
       actions: [
         OutlinedButton.icon(
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.history),
           icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Back'),
+          label: Text(l.back),
         ),
       ],
       child: Column(
@@ -257,7 +253,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('What this means', style: context.text.titleMedium),
+                        Text(l.threatWhatThisMeans, style: context.text.titleMedium),
                         const SizedBox(height: Space.s),
                         Text(info.summary, style: context.text.bodyMedium),
                         const SizedBox(height: Space.m),
@@ -266,7 +262,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                           runSpacing: Space.s,
                           children: [
                             if (info.category != null) Chip(label: Text(info.category!)),
-                            Chip(label: Text('Found by ${a.source.label}')),
+                            Chip(label: Text(l.foundBy(a.source.localized(l)))),
                           ],
                         ),
                       ],
@@ -278,7 +274,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'What to do now',
+            title: l.ransomWhatToDo,
             children: [
               for (final (i, s) in steps.indexed)
                 ListTile(
@@ -289,12 +285,12 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
           ),
           const SizedBox(height: Space.l),
           SettingsSection(
-            title: 'Folder',
+            title: l.threatFolder,
             children: [
-              InfoRow(label: 'Folder', value: a.path, selectable: true),
-              InfoRow(label: 'Detection', value: a.threatName, selectable: true),
-              if (a.status != null) InfoRow(label: 'Status', value: a.status!),
-              if (a.detectedAt != null) InfoRow(label: 'Detected', value: formatDateTime(a.detectedAt!)),
+              InfoRow(label: l.threatFolder, value: a.path, selectable: true),
+              InfoRow(label: l.detection, value: a.threatName, selectable: true),
+              if (a.status != null) InfoRow(label: l.status, value: a.status!),
+              if (a.detectedAt != null) InfoRow(label: l.detected, value: formatDateTime(a.detectedAt!)),
             ],
           ),
           if (_exists) ...[
@@ -304,7 +300,7 @@ class _ThreatDetailsScreenState extends ConsumerState<ThreatDetailsScreen> {
                 OutlinedButton.icon(
                   onPressed: () => ref.read(openFolderProvider)(a.path),
                   icon: const Icon(Icons.folder_open, size: 18),
-                  label: Text(Platform.isMacOS ? 'Open in Finder' : 'Open folder'),
+                  label: Text(Platform.isMacOS ? l.openInFinder : l.openFolder),
                 ),
               ],
             ),

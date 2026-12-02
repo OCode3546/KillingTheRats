@@ -10,6 +10,7 @@ import '../../models/scan_models.dart';
 import '../../models/settings.dart';
 import '../../services/protection_service.dart';
 import '../settings/settings_controller.dart';
+import '../../l10n/labels.dart';
 
 enum ProtectionPhase {
   /// Turned off in Settings.
@@ -142,7 +143,7 @@ class ProtectionController extends Notifier<ProtectionState> {
     }
     if (folders.isEmpty) {
       await _stop(service);
-      state = state.copyWith(phase: ProtectionPhase.error, folders: const [], message: 'No folders to watch.');
+      state = state.copyWith(phase: ProtectionPhase.error, folders: const [], message: currentL10n().protNoFolders);
       return;
     }
 
@@ -246,11 +247,10 @@ class ProtectionController extends Notifier<ProtectionState> {
           source: DetectionSource.behavior,
           severity: Severity.suspicious,
         );
+        final l = currentL10n();
         notifier.show(
-          'Possible ransomware activity',
-          '$files files in ${p.basename(path)} were just rewritten with encrypted-looking content'
-              '${notes > 0 ? ' and a ransom note appeared' : ''}. If you did not do this, disconnect from the '
-              'network and unplug backup drives now, then open KillingTheRats.',
+          l.ransomTitle,
+          notes > 0 ? l.notifRansomwareNote(files, p.basename(path)) : l.notifRansomware(files, p.basename(path)),
           tag: 'ransomware',
           urgent: true,
         );
@@ -280,21 +280,18 @@ class ProtectionController extends Notifier<ProtectionState> {
           severity: severity,
         );
         final name = p.basename(path);
+        final l = currentL10n();
         if (severity == Severity.suspicious) {
-          notifier.show(
-            'Suspicious file',
-            '$name matches $threatName. It was left in place; open KillingTheRats to decide what to do.',
-            tag: 'rt',
-          );
+          notifier.show(l.notifSuspiciousFile, l.notifSuspiciousBody(name, threatName), tag: 'rt');
         } else if (vaultEntry != null) {
           await quarantine.record(vaultEntry, path: path, threatName: threatName, size: size, detectionId: detectionId);
-          notifier.show('Threat quarantined', '$name contained $threatName and was moved to quarantine.', tag: 'rt');
+          notifier.show(l.notifQuarantined, l.notifQuarantinedBody(name, threatName), tag: 'rt');
         } else {
           notifier.show(
-            'Threat found',
+            l.notifThreatFound,
             quarantineError == null
-                ? '$name contains $threatName. Open KillingTheRats to deal with it.'
-                : '$name contains $threatName, but it could not be quarantined: $quarantineError',
+                ? l.notifThreatBody(name, threatName)
+                : l.notifThreatNotQuarantined(name, threatName, quarantineError),
             tag: 'rt',
           );
         }

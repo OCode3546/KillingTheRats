@@ -10,6 +10,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 import '../../models/history_models.dart';
 import '../../models/scan_models.dart';
 import '../history/history_providers.dart';
@@ -43,14 +44,14 @@ class DashboardScreen extends ConsumerWidget {
             const SizedBox(height: Space.l),
             InfoBanner(
               icon: Icons.sync_problem,
-              message: 'Signature update failed: ${update.lastError}',
+              message: l.dashUpdateFailed('${update.lastError}'),
               background: context.status.warningContainer,
               foreground: context.theme.brightness == Brightness.dark
                   ? context.status.warning
                   : context.colors.onSurface,
               action: TextButton(
                 onPressed: () => ref.read(updateControllerProvider.notifier).check(manual: true),
-                child: const Text('Retry'),
+                child: Text(l.retry),
               ),
             ),
           ],
@@ -66,13 +67,13 @@ class DashboardScreen extends ConsumerWidget {
                   icon: Icons.schedule,
                   label: l.cardLastScan,
                   value: lastScan?.finishedAt != null ? formatRelative(lastScan!.finishedAt!, now) : l.never,
-                  detail: _lastScanDetail(lastScan),
+                  detail: _lastScanDetail(l, lastScan),
                 ),
                 _InfoCard(
                   icon: Icons.verified_user_outlined,
                   label: l.cardSignatures,
-                  value: status.signatures == null ? '—' : 'Version ${status.signatures!.version}',
-                  detail: _signatureDetail(status.signatures, update, now),
+                  value: status.signatures == null ? '—' : l.dashVersion(status.signatures!.version),
+                  detail: _signatureDetail(l, status.signatures, update, now),
                 ),
                 _InfoCard(
                   icon: Icons.insights_outlined,
@@ -85,7 +86,7 @@ class DashboardScreen extends ConsumerWidget {
                   label: l.cardEngine,
                   value: status.signatures == null
                       ? '—'
-                      : '${formatCount(status.signatures!.signatureCount)} signatures',
+                      : l.dashSignatureCount(formatCount(status.signatures!.signatureCount)),
                   detail: 'ClamAV via hs_core ${status.signatures?.engineVersion ?? ''}'.trim(),
                 ),
               ];
@@ -136,23 +137,24 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  static String _signatureDetail(SignatureInfo? info, UpdateState update, DateTime now) {
-    if (update.running) return 'Checking for updates…';
+  static String _signatureDetail(AppLocalizations l, SignatureInfo? info, UpdateState update, DateTime now) {
+    if (update.running) return l.dashCheckingUpdates;
     final parts = [
-      if (info?.date != null) 'Updated ${formatRelative(info!.date!, now)}' else 'Date unknown',
-      if (update.lastSuccess != null) 'checked ${formatRelative(update.lastSuccess!, now)}',
+      if (info?.date != null) l.dashUpdated(formatRelative(info!.date!, now)) else l.dashDateUnknown,
+      if (update.lastSuccess != null) l.dashChecked(formatRelative(update.lastSuccess!, now)),
     ];
     return parts.join(' · ');
   }
 
-  static String _lastScanDetail(ScanRecord? s) {
-    if (s == null) return 'Run a Quick Scan to check the usual hiding places.';
-    final type = s.type.label;
+  static String _lastScanDetail(AppLocalizations l, ScanRecord? s) {
+    if (s == null) return l.dashNoScanYet;
+    final type = s.type.localized(l);
     final threats = s.counters.threatsFound;
     return switch (s.status) {
-      ScanRecordStatus.cancelled => '$type cancelled · ${formatCount(s.counters.filesScanned)} files',
-      ScanRecordStatus.failed => '$type failed',
-      _ => threats == 0 ? '$type · no threats' : '$type · $threats threat${threats == 1 ? '' : 's'}',
+      ScanRecordStatus.cancelled =>
+        '$type · ${l.recordCancelled} · ${l.filesCount(formatCount(s.counters.filesScanned))}',
+      ScanRecordStatus.failed => '$type · ${l.recordFailed}',
+      _ => threats == 0 ? '$type · ${l.dashNoThreats}' : '$type · ${l.threatsCount(threats)}',
     };
   }
 }
@@ -166,50 +168,51 @@ class _StatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.status;
+    final l = AppLocalizations.of(context);
     final (IconData icon, Color fg, Color bg, String title, String body) = switch (status.kind) {
       DashboardStatusKind.loading => (
         Icons.hourglass_top,
         context.colors.primary,
         context.colors.primaryContainer,
-        'Starting the scanner…',
-        'Loading virus signatures. This takes a few seconds.',
+        l.statusLoadingTitle,
+        l.statusLoadingBody,
       ),
       DashboardStatusKind.protected => (
         Icons.verified_user,
         s.safe,
         s.safeContainer,
-        "You're protected",
-        'Virus signatures are up to date and no threats are waiting for you.',
+        l.statusProtectedTitle,
+        l.statusProtectedBody,
       ),
       DashboardStatusKind.outOfDate => (
         Icons.update,
         s.warning,
         s.warningContainer,
-        'Signatures out of date',
-        'Your virus signatures are more than a week old, so new threats may be missed.',
+        l.statusOutOfDateTitle,
+        l.statusOutOfDateBody,
       ),
       DashboardStatusKind.threats => (
         Icons.gpp_maybe,
         s.danger,
         s.dangerContainer,
-        'Threats need attention',
-        '${status.pendingThreats} threat${status.pendingThreats == 1 ? '' : 's'} '
-            'found ${status.pendingRealtime == 0 ? 'in your last scan ' : ''}'
-            'still need${status.pendingThreats == 1 ? 's' : ''} a decision.',
+        l.statusThreatsTitle,
+        status.pendingRealtime == 0
+            ? l.statusThreatsBodyLastScan(status.pendingThreats)
+            : l.statusThreatsBody(status.pendingThreats),
       ),
       DashboardStatusKind.signaturesMissing => (
         Icons.cloud_off,
         s.danger,
         s.dangerContainer,
-        'Virus signatures missing',
-        'KillingTheRats can’t scan until virus signatures are downloaded.',
+        l.statusMissingTitle,
+        l.statusMissingBody,
       ),
       DashboardStatusKind.engineError => (
         Icons.error_outline,
         s.danger,
         s.dangerContainer,
-        'Scanner unavailable',
-        status.message ?? 'The scanning engine could not be started.',
+        l.statusEngineErrorTitle,
+        status.message ?? l.statusEngineErrorBody,
       ),
     };
 
@@ -220,19 +223,19 @@ class _StatusCard extends ConsumerWidget {
         onPressed: () =>
             context.go(status.pendingRealtime == status.pendingThreats ? Routes.protection : Routes.scanResults),
         icon: const Icon(Icons.arrow_forward),
-        label: const Text('Review threats'),
+        label: Text(l.reviewThreats),
       ),
       DashboardStatusKind.signaturesMissing => _DownloadButton(),
       DashboardStatusKind.engineError => OutlinedButton.icon(
         onPressed: () => ref.invalidate(signatureInfoProvider),
         icon: const Icon(Icons.refresh),
-        label: const Text('Try again'),
+        label: Text(l.tryAgain),
       ),
       DashboardStatusKind.loading => const SizedBox.shrink(),
       _ => FilledButton.icon(
         onPressed: () => startScan(context, ref, ScanType.quick),
         icon: Icon(scanning ? Icons.radar : Icons.bolt),
-        label: Text(scanning ? 'View running scan' : 'Quick Scan'),
+        label: Text(scanning ? l.viewRunningScan : l.quickScanButton),
       ),
     };
 
@@ -323,7 +326,7 @@ class _DownloadButton extends ConsumerWidget {
       icon: running
           ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.download),
-      label: Text(running ? 'Downloading…' : 'Download now'),
+      label: Text(running ? AppLocalizations.of(context).downloading : AppLocalizations.of(context).downloadNow),
     );
   }
 }
@@ -337,19 +340,17 @@ class _SignaturesHelp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final update = ref.watch(updateControllerProvider);
     final command = 'freshclam --datadir="$dbDir"';
+    final l = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Download virus definitions', style: context.text.titleMedium),
+            Text(l.signaturesHelpTitle, style: context.text.titleMedium),
             const SizedBox(height: Space.s),
             Text(
-              update.running
-                  ? 'Downloading the ClamAV signature database (about 250 MB). This can take a few minutes.'
-                  : 'KillingTheRats downloads ClamAV’s signature database (about 250 MB) and keeps it up to date '
-                        'by itself. Press “Download now” to start.',
+              update.running ? l.signaturesHelpDownloading : l.signaturesHelpBody,
               style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
             ),
             if (update.running) ...[
@@ -363,12 +364,12 @@ class _SignaturesHelp extends ConsumerWidget {
             if (update.lastError != null && !update.running) ...[
               const SizedBox(height: Space.m),
               Text(
-                'The last attempt failed: ${update.lastError}',
+                l.signaturesHelpFailed('${update.lastError}'),
                 style: context.text.bodyMedium?.copyWith(color: context.status.danger),
               ),
               const SizedBox(height: Space.m),
               Text(
-                'You can also download them yourself in a terminal, then press “Try again”:',
+                l.signaturesHelpManual,
                 style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
               ),
               const SizedBox(height: Space.s),
@@ -384,14 +385,14 @@ class _SignaturesHelp extends ConsumerWidget {
                       child: SelectableText(command, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
                     ),
                     IconButton(
-                      tooltip: 'Copy command',
+                      tooltip: l.copyCommand,
                       icon: const Icon(Icons.copy, size: 18),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: command));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Command copied')));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.commandCopied)));
                       },
                     ),
-                    TextButton(onPressed: () => ref.invalidate(signatureInfoProvider), child: const Text('Try again')),
+                    TextButton(onPressed: () => ref.invalidate(signatureInfoProvider), child: Text(l.tryAgain)),
                   ],
                 ),
               ),
@@ -411,37 +412,33 @@ class _ProtectionCard extends ConsumerWidget {
     final prot = ref.watch(protectionControllerProvider);
     final recent = ref.watch(recentRealtimeDetectionsProvider).value ?? const <DetectionRecord>[];
     final now = ref.watch(clockProvider)();
+    final l = AppLocalizations.of(context);
     final (IconData icon, Color color, String title, String detail) = switch (prot.phase) {
       ProtectionPhase.on => (
         Icons.shield,
         context.status.safe,
-        'Real-time protection is on',
-        'Watching ${prot.folders.length} folder${prot.folders.length == 1 ? '' : 's'} · '
-            '${formatCount(prot.counters.filesScanned)} new file${prot.counters.filesScanned == 1 ? '' : 's'} checked',
+        l.protCardOn,
+        '${l.watchingFolders(prot.folders.length)} · '
+            '${l.newFilesChecked(prot.counters.filesScanned, formatCount(prot.counters.filesScanned))}',
       ),
       ProtectionPhase.paused => (
         Icons.pause_circle_outline,
         context.status.warning,
-        'Real-time protection is paused',
-        'New files are not checked until you resume.',
+        l.protCardPaused,
+        l.protCardPausedBody,
       ),
-      ProtectionPhase.off => (
-        Icons.shield_outlined,
-        context.status.warning,
-        'Real-time protection is off',
-        'Turn it on to check new downloads automatically.',
-      ),
+      ProtectionPhase.off => (Icons.shield_outlined, context.status.warning, l.protCardOff, l.protCardOffBody),
       ProtectionPhase.error => (
         Icons.error_outline,
         context.status.danger,
-        'Real-time protection stopped',
-        prot.message ?? 'Something went wrong.',
+        l.protCardStopped,
+        prot.message ?? l.somethingWentWrong,
       ),
       _ => (
         Icons.hourglass_top,
         context.colors.onSurfaceVariant,
-        'Real-time protection is starting',
-        prot.message ?? 'Waiting for the scanner.',
+        l.protCardStarting,
+        prot.message ?? l.protCardWaiting,
       ),
     };
     return Card(
@@ -463,7 +460,7 @@ class _ProtectionCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                TextButton(onPressed: () => context.go(Routes.protection), child: const Text('Manage')),
+                TextButton(onPressed: () => context.go(Routes.protection), child: Text(l.manage)),
               ],
             ),
             if (recent.isNotEmpty) ...[
@@ -471,7 +468,7 @@ class _ProtectionCard extends ConsumerWidget {
               const Divider(),
               const SizedBox(height: Space.s),
               Text(
-                'Recent real-time detections',
+                l.recentRealtimeDetections,
                 style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant),
               ),
               for (final d in recent) RealtimeDetectionRow(detection: d, now: now),
@@ -516,12 +513,13 @@ class _RealtimeDetectionRowState extends ConsumerState<RealtimeDetectionRow> {
   Widget build(BuildContext context) {
     final d = widget.detection;
     final ctrl = ref.read(protectionControllerProvider.notifier);
+    final l = AppLocalizations.of(context);
     final (String label, Color color) = switch (d.action) {
-      DetectionAction.quarantined => ('Quarantined', context.status.safe),
-      DetectionAction.deleted => ('Deleted', context.status.safe),
-      DetectionAction.ignored => ('Ignored', context.colors.onSurfaceVariant),
-      DetectionAction.restored => ('Restored', context.colors.onSurfaceVariant),
-      DetectionAction.none => ('Needs attention', context.status.danger),
+      DetectionAction.quarantined => (l.statusQuarantined, context.status.safe),
+      DetectionAction.deleted => (l.statusDeleted, context.status.safe),
+      DetectionAction.ignored => (l.statusIgnored, context.colors.onSurfaceVariant),
+      DetectionAction.restored => (l.actionRestored, context.colors.onSurfaceVariant),
+      DetectionAction.none => (l.needsAttention, context.status.danger),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs + 2),
@@ -535,8 +533,8 @@ class _RealtimeDetectionRowState extends ConsumerState<RealtimeDetectionRow> {
               children: [
                 Text(
                   d.isBehavior
-                      ? 'Possible ransomware activity in ${p.basename(d.path)}'
-                      : '${p.basename(d.path)} · ${d.label}',
+                      ? l.possibleRansomwareIn(p.basename(d.path))
+                      : '${p.basename(d.path)} · ${d.isSuspicious ? '${l.suspicious} · ${d.threatName}' : d.threatName}',
                   style: context.text.bodyMedium,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -556,9 +554,9 @@ class _RealtimeDetectionRowState extends ConsumerState<RealtimeDetectionRow> {
             if (!d.isBehavior)
               TextButton(
                 onPressed: _busy ? null : () => _run(() => ctrl.quarantine(d)),
-                child: const Text('Quarantine'),
+                child: Text(l.quarantineAction),
               ),
-            TextButton(onPressed: _busy ? null : () => _run(() => ctrl.ignore(d)), child: const Text('Ignore')),
+            TextButton(onPressed: _busy ? null : () => _run(() => ctrl.ignore(d)), child: Text(l.ignore)),
           ] else
             Text(label, style: context.text.labelMedium?.copyWith(color: color)),
         ],

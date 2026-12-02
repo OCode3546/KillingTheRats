@@ -14,6 +14,8 @@ import '../../app/providers.dart';
 import '../../services/history_report.dart';
 import '../settings/maintenance_section.dart' show saveLocationProvider;
 import 'history_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 
 enum _ReportFormat { csv, pdf }
 
@@ -24,6 +26,7 @@ class HistoryScreen extends ConsumerWidget {
     final now = ref.read(clockProvider)();
     final ext = format.name;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final l = AppLocalizations.of(context);
     final path = await ref.read(saveLocationProvider)(
       HistoryReport.suggestedName(now, ext),
       format == _ReportFormat.csv ? 'CSV' : 'PDF',
@@ -40,36 +43,37 @@ class HistoryScreen extends ConsumerWidget {
           await HistoryReport.pdf(rows, generated: now, appVersion: ref.read(appVersionProvider)),
         );
       }
-      messenger?.showSnackBar(SnackBar(content: Text('History exported to ${file.uri.pathSegments.last}.')));
+      messenger?.showSnackBar(SnackBar(content: Text(l.historyExported(file.uri.pathSegments.last))));
     } on Object catch (e) {
-      messenger?.showSnackBar(SnackBar(content: Text('Could not export: $e')));
+      messenger?.showSnackBar(SnackBar(content: Text(l.historyExportFailed('$e'))));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scans = ref.watch(scanHistoryProvider);
+    final l = AppLocalizations.of(context);
 
     return PageFrame(
-      title: 'History',
-      subtitle: 'Every scan, including scheduled scans and real-time protection sessions',
+      title: l.historyTitle,
+      subtitle: l.historySubtitle,
       actions: [
         MenuAnchor(
           builder: (context, controller, _) => OutlinedButton.icon(
             onPressed: () => controller.isOpen ? controller.close() : controller.open(),
             icon: const Icon(Icons.ios_share, size: 18),
-            label: const Text('Export…'),
+            label: Text(l.historyExport),
           ),
           menuChildren: [
             MenuItemButton(
               leadingIcon: const Icon(Icons.table_chart_outlined),
               onPressed: () => _export(context, ref, _ReportFormat.csv),
-              child: const Text('Spreadsheet (CSV)'),
+              child: Text(l.historyExportCsv),
             ),
             MenuItemButton(
               leadingIcon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: () => _export(context, ref, _ReportFormat.pdf),
-              child: const Text('Report (PDF)'),
+              child: Text(l.historyExportPdf),
             ),
           ],
         ),
@@ -77,15 +81,15 @@ class HistoryScreen extends ConsumerWidget {
       child: scans.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Card(
-          child: EmptyState(icon: Icons.error_outline, title: 'Couldn’t read the history', message: '$e'),
+          child: EmptyState(icon: Icons.error_outline, title: l.historyReadError, message: '$e'),
         ),
         data: (list) => list.isEmpty
             ? Card(
                 child: EmptyState(
                   icon: Icons.history,
-                  title: 'No scans yet',
-                  message: 'Scans you run will be listed here.',
-                  action: OutlinedButton(onPressed: () => context.go(Routes.scan), child: const Text('Run a scan')),
+                  title: l.historyEmpty,
+                  message: l.historyEmptyMessage,
+                  action: OutlinedButton(onPressed: () => context.go(Routes.scan), child: Text(l.runAScan)),
                 ),
               )
             : Card(
@@ -104,11 +108,11 @@ class HistoryScreen extends ConsumerWidget {
   }
 }
 
-String statusLabel(ScanRecordStatus s) => switch (s) {
-  ScanRecordStatus.running => 'running',
-  ScanRecordStatus.done => 'completed',
-  ScanRecordStatus.cancelled => 'cancelled',
-  ScanRecordStatus.failed => 'failed',
+String statusLabel(AppLocalizations l, ScanRecordStatus s) => switch (s) {
+  ScanRecordStatus.running => l.recordRunning,
+  ScanRecordStatus.done => l.recordDone,
+  ScanRecordStatus.cancelled => l.recordCancelled,
+  ScanRecordStatus.failed => l.recordFailed,
 };
 
 class ScanRecordTile extends StatelessWidget {
@@ -127,16 +131,17 @@ class ScanRecordTile extends StatelessWidget {
       _ => (Icons.verified_user, context.status.safe),
     };
     final duration = r.duration;
+    final l = AppLocalizations.of(context);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.xs),
       leading: Icon(icon, color: color),
-      title: Text('${r.type.label} · ${formatDateTime(r.startedAt)}'),
+      title: Text('${r.type.localized(l)} · ${formatDateTime(r.startedAt)}'),
       subtitle: Text(
         [
-          '${formatCount(r.counters.filesScanned)} files',
-          '$threats threat${threats == 1 ? '' : 's'}',
+          l.filesCount(formatCount(r.counters.filesScanned)),
+          l.threatsCount(threats),
           if (duration != null) formatDuration(duration),
-          statusLabel(r.status),
+          statusLabel(l, r.status),
         ].join(' · '),
       ),
       trailing: const Icon(Icons.chevron_right),

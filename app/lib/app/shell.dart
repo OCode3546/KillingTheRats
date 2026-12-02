@@ -245,15 +245,16 @@ class _ProtectionDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final (color, label) = switch (phase) {
-      ProtectionPhase.on => (context.status.safe, 'on'),
-      ProtectionPhase.starting || ProtectionPhase.waiting => (context.colors.onSurfaceVariant, 'starting'),
-      ProtectionPhase.paused => (context.status.warning, 'paused'),
-      ProtectionPhase.error => (context.status.danger, 'error'),
-      ProtectionPhase.off => (context.colors.outline, 'off'),
+      ProtectionPhase.on => (context.status.safe, l.protDotOn),
+      ProtectionPhase.starting || ProtectionPhase.waiting => (context.colors.onSurfaceVariant, l.protDotStarting),
+      ProtectionPhase.paused => (context.status.warning, l.protDotPaused),
+      ProtectionPhase.error => (context.status.danger, l.protDotError),
+      ProtectionPhase.off => (context.colors.outline, l.protDotOff),
     };
     return Semantics(
-      label: 'Protection $label',
+      label: l.protDot(label),
       child: Container(
         width: 8,
         height: 8,
@@ -270,12 +271,13 @@ class _EngineFooter extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(dashboardStatusProvider);
+    final l = AppLocalizations.of(context);
     final (color, text) = switch (status.kind) {
-      DashboardStatusKind.loading => (context.colors.onSurfaceVariant, 'Loading signatures…'),
-      DashboardStatusKind.signaturesMissing => (context.status.danger, 'Signatures missing'),
-      DashboardStatusKind.engineError => (context.status.danger, 'Scanner unavailable'),
-      DashboardStatusKind.outOfDate => (context.status.warning, 'Signatures out of date'),
-      _ => (context.status.safe, 'Signatures ${status.signatures?.version ?? ''}'),
+      DashboardStatusKind.loading => (context.colors.onSurfaceVariant, l.footerLoading),
+      DashboardStatusKind.signaturesMissing => (context.status.danger, l.footerMissing),
+      DashboardStatusKind.engineError => (context.status.danger, l.statusEngineErrorTitle),
+      DashboardStatusKind.outOfDate => (context.status.warning, l.statusOutOfDateTitle),
+      _ => (context.status.safe, l.footerVersion(status.signatures?.version ?? '')),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.s),

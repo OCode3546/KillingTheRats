@@ -49,7 +49,6 @@
   },
   "languageTitle": "Language",
   "languageSystem": "System",
-  "languageSubtitle": "Parts of the app are translated; the rest stays in English for now.",
   "protectionTitle": "Real-time protection",
   "protectionSubtitle": "New and changed files in watched folders are scanned within seconds.",
   "protectionStatusOn": "On · {files} new files checked, {threats, plural, =1{1 threat found} other{{threats} threats found}}",
@@ -91,5 +90,1502 @@
   "protectionRansomwareGuard": "Warn about ransomware-like activity",
   "protectionRansomwareGuardSubtitle": "Alert me right away when many files in the watched folders are suddenly rewritten with encrypted-looking content or a ransom note appears. Files are left where they are.",
   "protectionRecent": "Recent detections",
-  "protectionNothingFound": "Nothing found so far."
+  "protectionNothingFound": "Nothing found so far.",
+  "scanTitle": "Scan",
+  "scanSubtitle": "Choose what to check for malware",
+  "scanBlockedSignatures": "Virus signatures are missing, so scans can’t run yet. See the Dashboard for how to fix this.",
+  "scanBlockedEngine": "The scanner could not be started: {reason}",
+  "@scanBlockedEngine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownError": "unknown error",
+  "scanOpenDashboard": "Open Dashboard",
+  "scanRunning": "A scan is running.",
+  "scanViewProgress": "View progress",
+  "scanQuickTitle": "Quick scan",
+  "scanQuickDescription": "Checks the places malware usually lands or hides: downloads, desktop, documents and programs that start automatically. Takes a few minutes.",
+  "scanQuickStart": "Start Quick Scan",
+  "scanFullTitle": "Full scan",
+  "scanFullDescription": "Checks every file on your computer, including inside archives. Can take an hour or more; you can keep working meanwhile.",
+  "scanFullStart": "Start Full Scan",
+  "scanRemovePath": "Remove {path}",
+  "@scanRemovePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "scanPickFolderConfirm": "Scan this folder",
+  "scanPickFilesConfirm": "Scan",
+  "scanCustomTitle": "Custom scan",
+  "scanCustomDescription": "Pick folders or files, or drag them onto this card.",
+  "scanDropToAdd": "Drop to add",
+  "scanDropHere": "Drop files or folders here",
+  "scanChooseFolder": "Choose folder…",
+  "scanChooseFiles": "Choose files…",
+  "scanCustomStart": "Start Custom Scan",
+  "scanTypeQuick": "Quick scan",
+  "scanTypeFull": "Full scan",
+  "scanTypeCustom": "Custom scan",
+  "scanTypeScheduled": "Scheduled scan",
+  "scanTypeRealtime": "Real-time protection",
+  "sourceYara": "YARA rule",
+  "sourceHashList": "Hash list",
+  "sourceHeuristic": "Heuristic",
+  "sourceBehavior": "Behavior",
+  "startupKindLoginItem": "Login Item",
+  "startupKindRunKey": "Run key",
+  "startupKindRunOnceKey": "RunOnce key",
+  "startupKindStartupFolder": "Startup folder",
+  "startupKindScheduledTask": "Scheduled task",
+  "startupKindUnknown": "Startup item",
+  "progressNoScan": "No scan running",
+  "progressNoScanMessage": "Start a Quick, Full or Custom scan from the Scan page.",
+  "progressChooseScan": "Choose a scan",
+  "progressTitle": "{type} in progress",
+  "@progressTitle": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "progressStopping": "Stopping after the current file…",
+  "progressKeepWorking": "You can keep using your computer.",
+  "progressScanning": "Scanning",
+  "progressPreparing": "Preparing…",
+  "metricFilesScanned": "Files scanned",
+  "metricDataScanned": "Data scanned",
+  "metricThreatsFound": "Threats found",
+  "metricElapsed": "Elapsed",
+  "progressResumeAnyway": "Resume anyway",
+  "progressCached": "{count} unchanged files were confirmed clean from the scan cache.",
+  "@progressCached": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "progressThreatsSoFar": "{count, plural, =1{1 threat found so far. You can act on it when the scan finishes.} other{{count} threats found so far. You can act on them when the scan finishes.}}",
+  "@progressThreatsSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressCancelling": "Cancelling…",
+  "progressCancel": "Cancel scan",
+  "pauseBattery": "Paused while running on battery.",
+  "pauseLowBattery": "Paused: the battery is low.",
+  "pauseQuietMode": "Paused while a full-screen app is running.",
+  "deleteFilesTitle": "{count, plural, =1{Delete this file?} other{Delete {count} files?}}",
+  "@deleteFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteOneBody": "“{name}” will be permanently deleted. This can’t be undone.\n\nQuarantine is safer if you’re not sure.",
+  "@deleteOneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteManyBody": "These files will be permanently deleted. This can’t be undone.\n\nQuarantine is safer if you’re not sure.",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "resultsTitle": "Results",
+  "resultsStillRunning": "Scan still running",
+  "resultsNone": "No results yet",
+  "resultsStillRunningMessage": "Results appear here when the scan finishes.",
+  "resultsNoneMessage": "Run a scan to see results here.",
+  "resultsFailed": "Scan failed",
+  "resultsCancelled": "Scan cancelled",
+  "resultsNoThreats": "No threats found",
+  "resultsFound": "{summary} found",
+  "@resultsFound": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "filesCount": "{count} files",
+  "@filesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "resultsNewScan": "New scan",
+  "resultsFailedMessage": "The scan could not be completed.",
+  "resultsCancelledMessage": "The scan was stopped before it finished, so some files were not checked.",
+  "resultsClean": "Your files look clean",
+  "resultsCleanMessage": "No known malware was found in {count} files.",
+  "@resultsCleanMessage": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Done",
+  "threatsCount": "{count, plural, =1{1 threat} other{{count} threats}}",
+  "@threatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "suspiciousFilesCount": "{count, plural, =1{1 suspicious file} other{{count} suspicious files}}",
+  "@suspiciousFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "problemsTitle": "{count, plural, =1{1 file couldn’t be read} other{{formatted} files couldn’t be read}}",
+  "@problemsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "problemsFullDiskAccess": "macOS blocked access to some folders. Give KillingTheRats Full Disk Access to scan them.",
+  "problemsProtected": "Some files are protected or in use by another program.",
+  "problemsSkipped": "These files were skipped.",
+  "openSettings": "Open Settings",
+  "andMore": "…and {count} more",
+  "@andMore": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "selectAllThreats": "Select all threats",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAll": "Select all",
+  "quarantineAction": "Quarantine",
+  "ignore": "Ignore",
+  "selectFile": "Select {name}",
+  "@selectFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "suspiciousExplanation": "Suspicious ({source}): not known malware, but worth a look. Ignore it if you trust this file.",
+  "@suspiciousExplanation": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "foundBy": "Found by {source}",
+  "@foundBy": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "actionFailed": "Couldn’t complete the action: {error}",
+  "@actionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "details": "Details",
+  "statusWaiting": "Waiting for your decision",
+  "quarantineRecommended": "Move to quarantine (recommended)",
+  "moreActions": "More actions",
+  "checkVirusTotal": "Check on VirusTotal",
+  "deletePermanently": "Delete permanently",
+  "suspicious": "Suspicious",
+  "statusPending": "Pending",
+  "statusQuarantined": "Quarantined",
+  "statusDeleted": "Deleted",
+  "statusIgnored": "Ignored",
+  "historyExported": "History exported to {file}.",
+  "@historyExported": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "historyExportFailed": "Could not export: {error}",
+  "@historyExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "History",
+  "historySubtitle": "Every scan, including scheduled scans and real-time protection sessions",
+  "historyExport": "Export…",
+  "historyExportCsv": "Spreadsheet (CSV)",
+  "historyExportPdf": "Report (PDF)",
+  "historyReadError": "Couldn’t read the history",
+  "historyEmpty": "No scans yet",
+  "historyEmptyMessage": "Scans you run will be listed here.",
+  "runAScan": "Run a scan",
+  "recordRunning": "running",
+  "recordDone": "completed",
+  "recordCancelled": "cancelled",
+  "recordFailed": "failed",
+  "quarantineRestoreHere": "Restore here",
+  "quarantineRestored": "{name} was restored.",
+  "@quarantineRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quarantineChooseWhere": "Choose where to restore",
+  "quarantineFileExists": "There is already a file at\n{path}\n\nPick another name or folder for the restored file.",
+  "@quarantineFileExists": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "quarantineFolderGone": "The original folder no longer exists:\n{folder}\n\nPick a folder for the restored file.",
+  "@quarantineFolderGone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "choose": "Choose…",
+  "quarantineRestoredTo": "{name} was restored to {path}.",
+  "@quarantineRestoredTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "quarantineDeleteTitle": "Delete permanently?",
+  "quarantineDeleteBody": "“{name}” ({threat}) will be removed from quarantine and deleted for good. This can’t be undone.",
+  "@quarantineDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "threat": {
+        "type": "String"
+      }
+    }
+  },
+  "quarantineTitle": "Quarantine",
+  "quarantineSubtitle": "Files here are encoded and locked away, so they can’t run. Restore them if they are safe.",
+  "quarantineReadError": "Couldn’t read the quarantine list",
+  "quarantineEmpty": "Quarantine is empty",
+  "quarantineEmptyMessage": "When a scan finds a threat, choose Quarantine to lock it away here.",
+  "quarantinedAgo": "quarantined {when}",
+  "@quarantinedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "quarantineFrom": "From {folder}",
+  "@quarantineFrom": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Restore",
+  "historyScanNotFound": "Scan not found",
+  "historyScanNotFoundMessage": "This scan is no longer in the history.",
+  "metricUnreadable": "Unreadable",
+  "metricDuration": "Duration",
+  "historyScanned": "Scanned",
+  "historyNoThreats": "No threats",
+  "historyNoThreatsMessage": "Nothing was found in this scan.",
+  "actionNone": "No action",
+  "actionRestored": "Restored",
+  "dashUpdateFailed": "Signature update failed: {error}",
+  "@dashUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Retry",
+  "dashVersion": "Version {version}",
+  "@dashVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "dashSignatureCount": "{count} signatures",
+  "@dashSignatureCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dashCheckingUpdates": "Checking for updates…",
+  "dashUpdated": "Updated {when}",
+  "@dashUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDateUnknown": "Date unknown",
+  "dashChecked": "checked {when}",
+  "@dashChecked": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "dashNoScanYet": "Run a Quick Scan to check the usual hiding places.",
+  "dashNoThreats": "no threats",
+  "statusLoadingTitle": "Starting the scanner…",
+  "statusLoadingBody": "Loading virus signatures. This takes a few seconds.",
+  "statusProtectedTitle": "You're protected",
+  "statusProtectedBody": "Virus signatures are up to date and no threats are waiting for you.",
+  "statusOutOfDateTitle": "Signatures out of date",
+  "statusOutOfDateBody": "Your virus signatures are more than a week old, so new threats may be missed.",
+  "statusThreatsTitle": "Threats need attention",
+  "statusThreatsBodyLastScan": "{count, plural, =1{1 threat found in your last scan still needs a decision.} other{{count} threats found in your last scan still need a decision.}}",
+  "@statusThreatsBodyLastScan": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusThreatsBody": "{count, plural, =1{1 threat found still needs a decision.} other{{count} threats found still need a decision.}}",
+  "@statusThreatsBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusMissingTitle": "Virus signatures missing",
+  "statusMissingBody": "KillingTheRats can’t scan until virus signatures are downloaded.",
+  "statusEngineErrorTitle": "Scanner unavailable",
+  "statusEngineErrorBody": "The scanning engine could not be started.",
+  "reviewThreats": "Review threats",
+  "tryAgain": "Try again",
+  "viewRunningScan": "View running scan",
+  "quickScanButton": "Quick Scan",
+  "downloading": "Downloading…",
+  "downloadNow": "Download now",
+  "signaturesHelpTitle": "Download virus definitions",
+  "signaturesHelpDownloading": "Downloading the ClamAV signature database (about 250 MB). This can take a few minutes.",
+  "signaturesHelpBody": "KillingTheRats downloads ClamAV’s signature database (about 250 MB) and keeps it up to date by itself. Press “Download now” to start.",
+  "signaturesHelpFailed": "The last attempt failed: {error}",
+  "@signaturesHelpFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "signaturesHelpManual": "You can also download them yourself in a terminal, then press “Try again”:",
+  "copyCommand": "Copy command",
+  "commandCopied": "Command copied",
+  "protCardOn": "Real-time protection is on",
+  "watchingFolders": "{count, plural, =1{Watching 1 folder} other{Watching {count} folders}}",
+  "@watchingFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newFilesChecked": "{count, plural, =1{1 new file checked} other{{formatted} new files checked}}",
+  "@newFilesChecked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "protCardPaused": "Real-time protection is paused",
+  "protCardPausedBody": "New files are not checked until you resume.",
+  "protCardOff": "Real-time protection is off",
+  "protCardOffBody": "Turn it on to check new downloads automatically.",
+  "protCardStopped": "Real-time protection stopped",
+  "somethingWentWrong": "Something went wrong.",
+  "protCardStarting": "Real-time protection is starting",
+  "protCardWaiting": "Waiting for the scanner.",
+  "manage": "Manage",
+  "recentRealtimeDetections": "Recent real-time detections",
+  "needsAttention": "Needs attention",
+  "possibleRansomwareIn": "Possible ransomware activity in {folder}",
+  "@possibleRansomwareIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "startupTitle": "Startup Items",
+  "startupUnsupported": "Not available on this system",
+  "startupUnsupportedMessage": "Startup items can be checked on macOS and Windows.",
+  "startupCount": "{count, plural, =1{1 item starts with your computer} other{{count} items start with your computer}}",
+  "@startupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startupSuspiciousCount": "{count} suspicious",
+  "@startupSuspiciousCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startupSubtitle": "What starts with your computer, and whether it’s signed",
+  "startupLoginChecked": "Login Items checked",
+  "startupCheckLogin": "Check Login Items",
+  "refresh": "Refresh",
+  "startupListError": "Startup items could not be listed: {error}",
+  "@startupListError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "startupSuspiciousBanner": "{count, plural, =1{1 item looks unusual. Suspicious doesn’t mean malware: check that you recognise it, scan the program, or turn it off.} other{{count} items look unusual. Suspicious doesn’t mean malware: check that you recognise them, scan the program, or turn them off.}}",
+  "@startupSuspiciousBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startupShowSystem": "Show {vendor} items ({count})",
+  "@startupShowSystem": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startupNothing": "Nothing to show",
+  "startupNothingMessage": "No third-party programs start with your computer.",
+  "scanAlreadyRunning": "A scan is already running.",
+  "startupAllUsers": "All users",
+  "off": "Off",
+  "startupActionsFor": "Actions for {name}",
+  "@startupActionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startupScanProgram": "Scan program",
+  "startupTurnOff": "Turn off",
+  "startupTurnOffAdmin": "Turn off (needs admin)",
+  "startupTurnOn": "Turn back on",
+  "startupCopyLocation": "Copy location",
+  "sigProgramUnknown": "Program unknown",
+  "sigProgramMissing": "Program not found",
+  "sigSignedBy": "Signed by {signer}",
+  "@sigSignedBy": {
+    "placeholders": {
+      "signer": {
+        "type": "String"
+      }
+    }
+  },
+  "sigKnownDeveloper": "a known developer",
+  "sigInvalid": "Signature does not verify",
+  "sigAdhoc": "Ad-hoc signed (no developer identity)",
+  "sigUnsigned": "Unsigned",
+  "sigUnknown": "Signature not checked",
+  "flagUnsigned": "The program has no code signature.",
+  "flagAdhoc": "The program is ad-hoc signed: nobody vouches for it.",
+  "flagBadSignature": "The program’s signature doesn’t verify. It may have been modified.",
+  "flagUserFolder": "It runs from a folder any program you run can write to.",
+  "flagTempFolder": "It runs from a temporary folder.",
+  "flagHidden": "It runs from a hidden file or folder.",
+  "flagMissing": "The program it points to no longer exists.",
+  "flagInterpreter": "It starts a shell, script host or system tool that runs other code.",
+  "flagEncoded": "Its command line is encoded or obfuscated.",
+  "platWin": "Windows programs",
+  "platUnix": "Linux and Unix programs",
+  "platMac": "macOS programs",
+  "platAndroid": "Android apps",
+  "platIos": "iOS apps",
+  "platDoc": "Office documents",
+  "platXls": "Excel spreadsheets",
+  "platPpt": "PowerPoint files",
+  "platPdf": "PDF files",
+  "platHtml": "web pages",
+  "platJs": "JavaScript files",
+  "platPhp": "PHP scripts",
+  "platPy": "Python scripts",
+  "platJava": "Java programs",
+  "platEmail": "emails",
+  "platSwf": "Flash files",
+  "platImg": "image files",
+  "platTxt": "text files",
+  "platArchive": "archives",
+  "platMultiOs": "several operating systems",
+  "platAsp": "ASP web pages",
+  "platRtf": "RTF documents",
+  "catTrojan": "Trojan",
+  "catTrojanWhat": "pretends to be something useful while doing harm in the background",
+  "catDownloader": "Downloader",
+  "catDownloaderWhat": "fetches and installs more malware",
+  "catDropper": "Dropper",
+  "catDropperWhat": "carries other malware and unpacks it onto the computer",
+  "catExploit": "Exploit",
+  "catExploitWhat": "abuses a security hole in other software",
+  "catRansomware": "Ransomware",
+  "catRansomwareWhat": "encrypts your files and asks for money to unlock them",
+  "catPhishing": "Phishing",
+  "catPhishingWhat": "tries to trick you into entering passwords or payment details",
+  "catAdware": "Adware",
+  "catAdwareWhat": "shows unwanted advertising",
+  "catCoinminer": "Coin miner",
+  "catCoinminerWhat": "uses your computer to mine cryptocurrency",
+  "catSpyware": "Spyware",
+  "catSpywareWhat": "secretly collects information about you",
+  "catKeylogger": "Keylogger",
+  "catKeyloggerWhat": "records what you type",
+  "catWorm": "Worm",
+  "catWormWhat": "spreads itself to other computers",
+  "catVirus": "Virus",
+  "catVirusWhat": "infects other files",
+  "catBackdoor": "Backdoor",
+  "catBackdoorWhat": "gives someone else remote control of the computer",
+  "catRat": "Remote access tool",
+  "catRatWhat": "gives someone else remote control of the computer",
+  "catMalware": "Malware",
+  "catMalwareWhat": "is known to be harmful",
+  "catPacked": "Packed program",
+  "catPackedWhat": "is compressed or disguised in a way malware often uses",
+  "catTool": "Hacking tool",
+  "catToolWhat": "is a tool attackers commonly use",
+  "catJoke": "Joke program",
+  "catJokeWhat": "is a prank program, usually harmless",
+  "catInfostealer": "Info stealer",
+  "catInfostealerWhat": "steals saved passwords, cookies and wallets",
+  "catTest": "Test file",
+  "catTestWhat": "is a harmless file used to check that antivirus works",
+  "catRansomwareBehavior": "Ransomware behavior",
+  "infoYara": "Matched the YARA rule “{rule}”. Rules describe patterns found in malware; a match is a strong hint, not proof.",
+  "@infoYara": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "infoHashList": "The file’s SHA-256 is on the “{list}” list of known malware samples. Hash matches are exact.",
+  "@infoHashList": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "infoRansomware": "Many files in this folder were rewritten within seconds, and their new contents look encrypted. That is how ransomware behaves. Encrypting, compressing or converting a batch of files yourself can look the same, so check whether you just did that. No files were moved or deleted.",
+  "infoRansomwareWithNote": "Many files in this folder were rewritten within seconds, and their new contents look encrypted, and a ransom note appeared next to them. That is how ransomware behaves. Encrypting, compressing or converting a batch of files yourself can look the same, so check whether you just did that. No files were moved or deleted.",
+  "infoHeuristic": "ClamAV’s own checks found something unusual. This is not a known malware signature, so look at where the file came from before deciding.",
+  "infoHeuristicWhat": "ClamAV’s own checks found something unusual ({what}). This is not a known malware signature, so look at where the file came from before deciding.",
+  "@infoHeuristicWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "infoTest": "This is a test file (such as EICAR). It is harmless and only checks that scanning works.",
+  "infoCategory": "A {category}: something that {what}.",
+  "@infoCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "infoCategoryFor": "A {category} for {platform}: something that {what}.",
+  "@infoCategoryFor": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "infoPlatform": "Known malware that targets {platform}.",
+  "@infoPlatform": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "infoPua": "Marked as a potentially unwanted application: often legitimate software that behaves in ways many people don’t want.",
+  "infoUnofficial": "Found by a third-party signature set rather than ClamAV’s own database.",
+  "infoKnown": "Known malware according to the signature database.",
+  "threatTitle": "Threat details",
+  "threatNothingSelected": "Nothing selected",
+  "threatNothingSelectedMessage": "Open a finding from scan results or history.",
+  "threatGoToHistory": "Go to History",
+  "threatSuspiciousSubtitle": "Suspicious file · needs your judgment",
+  "threatKnown": "Known threat",
+  "back": "Back",
+  "threatWhatThisMeans": "What this means",
+  "threatFamily": "Family: {family}",
+  "@threatFamily": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "threatPua": "Potentially unwanted",
+  "threatFile": "File",
+  "threatName": "Name",
+  "threatFolder": "Folder",
+  "threatOnDisk": "On disk",
+  "yes": "Yes",
+  "threatNotOnDisk": "No (moved, quarantined or deleted)",
+  "calculating": "Calculating…",
+  "unknown": "Unknown",
+  "status": "Status",
+  "detected": "Detected",
+  "threatSearchOnline": "Search online",
+  "threatLookupVt": "Look up hash on VirusTotal",
+  "threatCopyHash": "Copy hash",
+  "showInFinder": "Show in Finder",
+  "showInFolder": "Show in folder",
+  "ransomStep1": "If you did not just encrypt, compress or convert these files yourself, act now.",
+  "ransomStep2": "Disconnect from the internet (Wi-Fi off, cable out) and unplug backup drives so they stay safe.",
+  "ransomStep3": "Save your work and quit apps you do not recognise; then restart the computer.",
+  "ransomStep4": "Run a Full Scan. Restore damaged files from a backup taken before the alert, not from synced copies.",
+  "ransomTitle": "Possible ransomware activity",
+  "ransomSubtitle": "Suspicious activity · needs your judgment",
+  "ransomWhatToDo": "What to do now",
+  "detection": "Detection",
+  "openInFinder": "Open in Finder",
+  "openFolder": "Open folder",
+  "vtNotConfigured": "Turn on VirusTotal lookups and enter your API key in Settings → Detection.",
+  "vtFailed": "Could not check this file: {error}",
+  "@vtFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "vtHashing": "Calculating the file’s SHA-256…",
+  "vtAsking": "Asking VirusTotal…",
+  "vtPrivacy": "Only this hash was sent to VirusTotal, never the file.",
+  "vtCopyLink": "Copy VirusTotal link",
+  "close": "Close",
+  "vtNeverSeen": "VirusTotal has never seen this file.",
+  "vtClean": "No engine on VirusTotal flags this file ({engines} checked it).",
+  "@vtClean": {
+    "placeholders": {
+      "engines": {
+        "type": "int"
+      }
+    }
+  },
+  "vtFlagged": "{count} of {engines} engines flag this file.",
+  "@vtFlagged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "engines": {
+        "type": "int"
+      }
+    }
+  },
+  "vtFlaggedAs": "{count} of {engines} engines flag this file as {label}.",
+  "@vtFlaggedAs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "engines": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "vtUnreachable": "Could not reach VirusTotal: {error}",
+  "@vtUnreachable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "vtKeyRejected": "VirusTotal rejected the API key. Check it in Settings.",
+  "vtQuota": "VirusTotal quota reached. Try again in a minute (or tomorrow).",
+  "vtHttp": "VirusTotal answered with HTTP {status}.",
+  "@vtHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "vtUnreadable": "VirusTotal sent an answer KillingTheRats could not read.",
+  "onbStep": "Step {step} of {total}",
+  "@onbStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onbWelcome": "Welcome to KillingTheRats",
+  "onbPointScan": "Scan files, folders or your whole computer for known malware with the ClamAV engine.",
+  "onbPointWatch": "Watch your Downloads and Desktop and check new files as they arrive.",
+  "onbPointQuarantine": "Lock threats away in quarantine, where they can’t run. Restore them any time.",
+  "onbPointAlongside": "Works alongside {builtin}; keep that turned on.",
+  "@onbPointAlongside": {
+    "placeholders": {
+      "builtin": {
+        "type": "String"
+      }
+    }
+  },
+  "onbContinue": "Continue",
+  "onbSignaturesReady": "Virus definitions are ready (version {version}).",
+  "@onbSignaturesReady": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "onbContactingMirror": "Contacting the ClamAV mirror…",
+  "onbLoadingSignatures": "Loading the signatures…",
+  "onbDownloadFailed": "The virus definitions could not be downloaded.",
+  "onbDownloadingTitle": "Downloading virus definitions…",
+  "onbDownloadingBody": "KillingTheRats needs ClamAV’s signature database (about 250 MB) to recognise malware. It is downloaded once and then kept up to date in the background.",
+  "onbSkipForNow": "Skip for now",
+  "onbFdaTitle": "Allow Full Disk Access",
+  "onbFdaBody": "macOS protects folders like Mail, Messages, Safari and other apps’ data. To scan them, KillingTheRats needs Full Disk Access:",
+  "onbFdaStep1": "Click “Open System Settings”.",
+  "onbFdaStep2": "Turn on KillingTheRats in the list (add it with + if it isn’t there).",
+  "onbFdaStep3": "Come back here and click Continue.",
+  "onbFdaSkip": "You can skip this; scans then report the folders they couldn’t read.",
+  "onbOpenSystemSettings": "Open System Settings",
+  "onbFoldersTitle": "Watch your folders",
+  "onbFoldersBody": "Real-time protection checks new and changed files in these folders within seconds, even when this window is closed. Downloads and Desktop are where most malware arrives.",
+  "onbFirstScanTitle": "Run your first scan",
+  "onbFirstScanBody": "A Quick Scan checks Downloads, Desktop, Documents and the places programs use to start with your computer. It usually takes a few minutes, and you can keep working meanwhile.",
+  "onbGoToDashboard": "Go to the dashboard",
+  "onbRunQuickScan": "Run Quick Scan",
+  "monday": "Monday",
+  "tuesday": "Tuesday",
+  "wednesday": "Wednesday",
+  "thursday": "Thursday",
+  "friday": "Friday",
+  "saturday": "Saturday",
+  "sunday": "Sunday",
+  "settingsTitle": "Settings",
+  "setGeneral": "General",
+  "setStartAtLogin": "Start at login",
+  "setStartAtLoginBody": "Opens hidden in the {tray} when you sign in.",
+  "@setStartAtLoginBody": {
+    "placeholders": {
+      "tray": {
+        "type": "String"
+      }
+    }
+  },
+  "setStartAtLoginBodyDev": "Opens hidden in the {tray} when you sign in (applies to installed builds).",
+  "@setStartAtLoginBodyDev": {
+    "placeholders": {
+      "tray": {
+        "type": "String"
+      }
+    }
+  },
+  "setCloseToTray": "Keep running when the window is closed",
+  "setCloseToTrayBody": "Closing the window hides KillingTheRats in the {tray}.",
+  "@setCloseToTrayBody": {
+    "placeholders": {
+      "tray": {
+        "type": "String"
+      }
+    }
+  },
+  "setNotifications": "Notifications",
+  "setNotificationsBody": "Threats found, finished scans and signature updates.",
+  "setScheduled": "Scheduled scans",
+  "setDaily": "Daily",
+  "setWeekly": "Weekly",
+  "setDay": "Day",
+  "setTime": "Time",
+  "setSkipOnBattery": "Skip when running on battery",
+  "setScanning": "Scanning",
+  "setMaxFileSize": "Maximum file size",
+  "setMaxFileSizeBody": "Larger files are skipped by scans and real-time protection.",
+  "setDefaultSize": "Default (100 MB)",
+  "setExclusions": "Exclusions",
+  "setNoExclusions": "No folders are excluded.",
+  "setExclusionsCount": "{count, plural, =1{1 folder skipped by every scan.} other{{count} folders skipped by every scan.}}",
+  "@setExclusionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setExcludeFolder": "Exclude this folder",
+  "setPerformance": "Performance",
+  "setQuietMode": "Quiet mode",
+  "setQuietModeBody": "While a game or another app runs full screen, scheduled scans wait and notifications are held back until you are done.",
+  "setPauseOnBattery": "Pause scans on battery",
+  "setPauseOnBatteryBody": "Running scans wait until the computer is plugged in.",
+  "setPauseLowBattery": "Pause scans when the battery is low",
+  "setPauseLowBatteryBody": "At {percent} % or less, running scans wait for a charger.",
+  "@setPauseLowBatteryBody": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "setSignatureUpdates": "Signature updates",
+  "setCheckForUpdates": "Check for updates",
+  "setCheckForUpdatesBody": "ClamAV asks clients to check at most once an hour.",
+  "setOnceADay": "Once a day",
+  "setEveryHours": "Every {hours} hours",
+  "@setEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "setChecking": "Checking…",
+  "setNeverChecked": "Never checked",
+  "setLastChecked": "Last checked {when}",
+  "@setLastChecked": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "setLastAttemptFailed": "Last attempt failed: {error}",
+  "@setLastAttemptFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setCheckNow": "Check now",
+  "setAppearance": "Appearance",
+  "setTheme": "Theme",
+  "setLight": "Light",
+  "setDark": "Dark",
+  "setAbout": "About",
+  "setAppVersion": "App version",
+  "setScannerCore": "Scanner core",
+  "loading": "Loading…",
+  "notLoaded": "Not loaded",
+  "setDataFolder": "Data folder",
+  "menuBar": "menu bar",
+  "systemTray": "system tray",
+  "setNotScheduled": "Not scheduled",
+  "setEveryDayAt": "Every day at {time}",
+  "@setEveryDayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "setEveryWeekdayAt": "Every {day} at {time}",
+  "@setEveryWeekdayAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "setLastSkipped": "last skipped (on battery) {when}",
+  "@setLastSkipped": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "setLastRan": "last ran {when}",
+  "@setLastRan": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "setNext": "next {when}",
+  "@setNext": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "setDetection": "Detection",
+  "detYaraUnavailable": "Not available in this build (libyara missing).",
+  "detYaraOff": "Off. Only ClamAV signatures are used.",
+  "detYaraActive": "{count, plural, =1{1 rule active (bundled and your own). Runs after ClamAV on every file.} other{{formatted} rules active (bundled and your own). Runs after ClamAV on every file.}}",
+  "@detYaraActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "detOff": "Off.",
+  "detHashDownloading": "Downloading the latest MalwareBazaar hashes…",
+  "detHashCount": "{count} known-malware hashes",
+  "@detHashCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "detNeverDownloaded": "never downloaded",
+  "detUpdated": "updated {when}",
+  "@detUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "detYaraRules": "YARA rules",
+  "detYourRules": "Your rules folder",
+  "detRuleFilesSkipped": "{count, plural, =1{1 rule file skipped: {error}} other{{count} rule files skipped: {error}}}",
+  "@detRuleFilesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "error": "error",
+  "open": "Open",
+  "detReloadRules": "Reload rules",
+  "detSelfTestMissed": "The YARA self-test file was not detected. Are the bundled rules installed?",
+  "detSelfTestOk": "YARA works: the test file was detected as {name}.",
+  "@detSelfTestOk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detSelfTestFailed": "The YARA test could not run: {error}",
+  "@detSelfTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detTest": "Test",
+  "detHashList": "Known-malware hash list",
+  "detNeedsAuthKey": "Needs a free abuse.ch Auth-Key ({url}). Lists you add as .txt files are used either way.",
+  "@detNeedsAuthKey": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "detLastDownloadFailed": "Last download failed: {error}",
+  "@detLastDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detHashListBody": "Recent malware hashes, checked every 12 hours. Add your own lists as .txt files.",
+  "detAuthKeyHelp": "MalwareBazaar downloads need a free Auth-Key from {url}. It is stored on this computer and only sent to abuse.ch.",
+  "@detAuthKeyHelp": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "detAddAuthKey": "Add Auth-Key…",
+  "detUpdateNow": "Update now",
+  "detVtLookups": "VirusTotal lookups",
+  "detVtLookupsBody": "Adds “Check on VirusTotal” to results and startup items. Only the file’s SHA-256 is sent, never the file. Uses your own free API key (4 lookups a minute).",
+  "detVtKey": "VirusTotal API key",
+  "detVtKeyMissing": "Not set: lookups are off until you add one.",
+  "detVtKeyHelp": "Find it on virustotal.com under your profile → API key. It is stored on this computer only.",
+  "detAddKey": "Add key…",
+  "change": "Change…",
+  "save": "Save",
+  "maintTitle": "Maintenance",
+  "maintProcess": "Scanner process",
+  "maintClearCache": "Clear scan cache",
+  "maintAppUpdates": "App updates",
+  "maintAppUpdatesBody": "Checked daily. Updates are signed and verified before they install.",
+  "maintUnavailable": "Not available in this build.",
+  "maintCheckUpdates": "Check for updates…",
+  "maintSettingsFile": "Settings file",
+  "maintSettingsFileBody": "Copy your settings to another computer. API keys are not exported.",
+  "maintImport": "Import…",
+  "maintDiagnostics": "Diagnostics",
+  "maintDiagnosticsBody": "Saves logs and version details as a zip you can attach to a bug report. Nothing is sent anywhere; history, quarantined files and API keys are never included.",
+  "maintSaveDiagnostics": "Save diagnostics…",
+  "maintUninstall": "Uninstall KillingTheRats",
+  "maintUninstallBody": "Stops protection, removes the login items and moves the app to the Trash.",
+  "maintUninstallButton": "Uninstall…",
+  "maintInProcess": "Runs inside the app.",
+  "maintAgentRunning": "Running separately (hs-agent)",
+  "maintAgentRunningPid": "Running separately (hs-agent, process {pid})",
+  "@maintAgentRunningPid": {
+    "placeholders": {
+      "pid": {
+        "type": "String"
+      }
+    }
+  },
+  "maintRestarting": "Restarting…",
+  "maintNotRunning": "Not running: {reason}",
+  "@maintNotRunning": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "maintRestarts": "restarted {count}× since the app started",
+  "@maintRestarts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintCached": "{count} files known clean",
+  "@maintCached": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "maintCacheCleared": "Scan cache cleared. The next scan checks every file again.",
+  "maintCacheClearFailed": "Could not clear the cache: {error}",
+  "@maintCacheClearFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "maintExported": "Settings exported.",
+  "maintSaveFailed": "Could not save: {error}",
+  "@maintSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "maintImported": "Settings imported.",
+  "maintZipArchive": "Zip archive",
+  "maintDiagnosticsSaved": "Diagnostics saved.",
+  "maintUninstallTitle": "Uninstall KillingTheRats?",
+  "maintUninstallDialogBody": "Real-time protection stops and the app moves to the Trash.",
+  "maintKeepData": "Keep quarantined files and scan history",
+  "maintKeepDataBody": "Useful if you reinstall later.",
+  "maintUninstallConfirm": "Uninstall",
+  "trayThreats": "{count, plural, =1{1 threat needs attention} other{{count} threats need attention}}",
+  "@trayThreats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trayPaused": "Real-time protection paused",
+  "trayOff": "Real-time protection off",
+  "trayScanning": "scanning",
+  "notifScanFinished": "{type} finished",
+  "@notifScanFinished": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "notifScanThreats": "{count, plural, =1{{type}: 1 threat found} other{{type}: {count} threats found}}",
+  "@notifScanThreats": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifNoThreatsIn": "No threats found in {count} files.",
+  "@notifNoThreatsIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifOpenToAct": "{count, plural, =1{Open KillingTheRats to quarantine or delete it.} other{Open KillingTheRats to quarantine or delete them.}}",
+  "@notifOpenToAct": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifScanFailed": "{type} failed",
+  "@notifScanFailed": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "notifScanCancelled": "{type} cancelled",
+  "@notifScanCancelled": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFoundBeforeStop": "{count, plural, =1{1 threat was found before it stopped.} other{{count} threats were found before it stopped.}}",
+  "@notifFoundBeforeStop": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "protNoFolders": "No folders to watch.",
+  "notifRansomware": "{count} files in {folder} were just rewritten with encrypted-looking content. If you did not do this, disconnect from the network and unplug backup drives now, then open KillingTheRats.",
+  "@notifRansomware": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRansomwareNote": "{count} files in {folder} were just rewritten with encrypted-looking content and a ransom note appeared. If you did not do this, disconnect from the network and unplug backup drives now, then open KillingTheRats.",
+  "@notifRansomwareNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSuspiciousFile": "Suspicious file",
+  "notifSuspiciousBody": "{name} matches {threat}. It was left in place; open KillingTheRats to decide what to do.",
+  "@notifSuspiciousBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "threat": {
+        "type": "String"
+      }
+    }
+  },
+  "notifQuarantined": "Threat quarantined",
+  "notifQuarantinedBody": "{name} contained {threat} and was moved to quarantine.",
+  "@notifQuarantinedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "threat": {
+        "type": "String"
+      }
+    }
+  },
+  "notifThreatFound": "Threat found",
+  "notifThreatBody": "{name} contains {threat}. Open KillingTheRats to deal with it.",
+  "@notifThreatBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "threat": {
+        "type": "String"
+      }
+    }
+  },
+  "notifThreatNotQuarantined": "{name} contains {threat}, but it could not be quarantined: {error}",
+  "@notifThreatNotQuarantined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "threat": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "trayOpen": "Open KillingTheRats",
+  "trayPause": "Pause protection",
+  "trayResume": "Resume protection",
+  "trayQuit": "Quit KillingTheRats",
+  "notifWhileBusy": "While you were busy",
+  "notifEarlier": "{count, plural, =1{1 earlier notification is in History.} other{{count} earlier notifications are in History.}}",
+  "@notifEarlier": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifSigUpdated": "Virus signatures updated",
+  "notifSigUpdatedBody": "Now using signature version {version}.",
+  "@notifSigUpdatedBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSigFailed": "Signature update failed",
+  "scanNothingToScan": "There is nothing to scan: none of the selected folders exist.",
+  "scanStoppedUnexpectedly": "The scanner stopped unexpectedly.",
+  "protDotOn": "on",
+  "protDotStarting": "starting",
+  "protDotPaused": "paused",
+  "protDotError": "error",
+  "protDotOff": "off",
+  "protDot": "Protection {state}",
+  "@protDot": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "footerLoading": "Loading signatures…",
+  "footerMissing": "Signatures missing",
+  "footerVersion": "Signatures {version}",
+  "@footerVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agentCrashLoop": "Protection keeps stopping. Retrying in a minute.",
+  "scanCouldNotRun": "The scan could not run.",
+  "scanCouldNotRunReason": "The scan could not run ({reason}).",
+  "@scanCouldNotRunReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "scanStoppedWhile": "The scanner stopped unexpectedly while scanning {path}.",
+  "@scanStoppedWhile": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "hashNeedsKey": "MalwareBazaar needs a free abuse.ch Auth-Key ({url}). Add it in Settings → Detection.",
+  "@hashNeedsKey": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "hashUnreachable": "Could not reach MalwareBazaar ({error}).",
+  "@hashUnreachable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "hashKeyRejected": "MalwareBazaar rejected the Auth-Key. Check it in Settings → Detection.",
+  "hashHttp": "MalwareBazaar answered with HTTP {status}.",
+  "@hashHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "hashEmpty": "The downloaded hash list was empty.",
+  "fcStart": "Could not start freshclam: {error}",
+  "@fcStart": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fc40": "freshclam was given an unknown option.",
+  "fc50": "freshclam could not open the signature folder.",
+  "fc51": "freshclam could not check the signature version (DNS).",
+  "fc52": "Could not connect to the ClamAV update server. Check your internet connection.",
+  "fc53": "freshclam could not read the existing signatures.",
+  "fc54": "The update server answered with an error. It may be rate limiting; try again later.",
+  "fc55": "freshclam ran out of memory.",
+  "fc56": "The downloaded signatures were invalid.",
+  "fc57": "freshclam could not write the signatures to disk.",
+  "fc58": "freshclam could not read its configuration.",
+  "fc59": "freshclam could not determine the current user.",
+  "fc62": "freshclam could not open its log file.",
+  "fcOther": "freshclam failed (exit code {code}).",
+  "@fcOther": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "fcUnavailable": "Signature updates are not available in this build.",
+  "importNotSettings": "This file is not a KillingTheRats settings export.",
+  "importNewer": "This settings file was made by a newer version of KillingTheRats.",
+  "importIncomplete": "The settings file is incomplete.",
+  "startupLoginDenied": "macOS didn’t let KillingTheRats read your Login Items. Allow it under System Settings → Privacy & Security → Automation, then try again.",
+  "startupNeedsAdmin": "Changing this item needs administrator rights.",
+  "startupNoRecord": "KillingTheRats has no record of turning off {name}.",
+  "@startupNoRecord": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startupExistsAgain": "{name} already exists again in LaunchAgents.",
+  "@startupExistsAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startupCopyMissing": "The saved copy of this item is missing.",
+  "startupWindowsRefused": "Windows refused the change (exit code {code}).",
+  "@startupWindowsRefused": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  }
 }

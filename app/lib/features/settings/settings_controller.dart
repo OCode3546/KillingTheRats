@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../models/settings.dart';
 import '../../services/desktop_services.dart';
 import '../scan/scan_guard.dart';
+import '../../l10n/labels.dart';
 
 /// Settings as loaded at startup (main() overrides it with the stored ones).
 final initialSettingsProvider = Provider<AppSettings>((ref) => const AppSettings(onboardingDone: true));
@@ -75,7 +76,7 @@ class UserNotifier {
     final NotificationService n = _ref.read(notificationServiceProvider);
     final shown = items.length > 3 ? items.sublist(items.length - 3) : items;
     if (items.length > 3) {
-      n.show('While you were busy', '${items.length - 3} earlier notification(s) are in History.', tag: 'quiet');
+      n.show(currentL10n().notifWhileBusy, currentL10n().notifEarlier(items.length - 3), tag: 'quiet');
     }
     for (final (title, body, tag) in shown) {
       n.show(title, body, tag: tag);

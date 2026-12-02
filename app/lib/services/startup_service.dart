@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../models/startup_models.dart';
 import 'app_paths.dart';
+import '../l10n/labels.dart';
 
 class StartupException implements Exception {
   const StartupException(this.message);
@@ -110,10 +111,7 @@ end tell
 return out''';
     final r = await _run('osascript', ['-e', script]);
     if (r.exitCode != 0) {
-      throw StartupException(
-        'macOS didn’t let KillingTheRats read your Login Items. Allow it under System Settings → '
-        'Privacy & Security → Automation, then try again.',
-      );
+      throw StartupException(currentL10n().startupLoginDenied);
     }
     final items = <StartupItem>[];
     for (final line in (r.stdout as String).split('\n')) {
@@ -152,7 +150,7 @@ return out''';
 
   @override
   Future<void> setEnabled(StartupItem item, bool enabled) async {
-    if (!canToggle(item)) throw const StartupException('Changing this item needs administrator rights.');
+    if (!canToggle(item)) throw StartupException(currentL10n().startupNeedsAdmin);
     if (_mac) return enabled ? _enableMac(item) : _disableMac(item);
     if (_win) return _toggleWindows(item, enabled);
   }
@@ -224,12 +222,12 @@ return out''';
   Future<void> _enableMac(StartupItem item) async {
     final entries = await _manifest();
     final i = entries.indexWhere((e) => e['original'] == item.location);
-    if (i < 0) throw StartupException('KillingTheRats has no record of turning off ${item.name}.');
+    if (i < 0) throw StartupException(currentL10n().startupNoRecord(item.name));
     final stored = File(entries[i]['stored']! as String);
     if (File(item.location).existsSync()) {
-      throw StartupException('${p.basename(item.location)} already exists again in LaunchAgents.');
+      throw StartupException(currentL10n().startupExistsAgain(p.basename(item.location)));
     }
-    if (!stored.existsSync()) throw const StartupException('The saved copy of this item is missing.');
+    if (!stored.existsSync()) throw StartupException(currentL10n().startupCopyMissing);
     await Directory(p.dirname(item.location)).create(recursive: true);
     try {
       await stored.rename(item.location);
@@ -258,7 +256,7 @@ return out''';
     }
     if (r.exitCode != 0) {
       final err = '${r.stderr}'.trim();
-      throw StartupException(err.isEmpty ? 'Windows refused the change (exit code ${r.exitCode}).' : err);
+      throw StartupException(err.isEmpty ? currentL10n().startupWindowsRefused(r.exitCode) : err);
     }
   }
 }

@@ -169,4 +169,14 @@ signing and notarization, the Inno Setup installer, Windows signing, Sparkle/Win
 ## Translations
 
 Strings live in `app/lib/l10n/app_en.arb` (template) and `app_nl.arb`; `flutter gen-l10n` (also run by every
-build) writes `lib/l10n/generated/`.
+build) writes `lib/l10n/generated/`. Every user-visible string goes through them:
+
+- Screens: `final l = AppLocalizations.of(context);` and `l.someKey`.
+- Code outside the widget tree (notifications, the tray menu, native dialogs, service errors): `currentL10n()`
+  from `lib/l10n/labels.dart`, which follows the language the app is shown in.
+- Model enums keep an English `label` for logs and exports; screens use the `.localized(l)` extensions in
+  `labels.dart`.
+- Dates, relative times and numbers in `lib/app/format.dart` follow `formatLanguage`, which `KtrApp` (and
+  `main()` before the first frame) set from the active locale.
+- Plurals use ICU syntax (`{count, plural, =1{…} other{…}}`). Dutch copy uses informal “je”.
+- `test/l10n_test.dart` opens every screen in Dutch; a longer translation that overflows a layout fails there.

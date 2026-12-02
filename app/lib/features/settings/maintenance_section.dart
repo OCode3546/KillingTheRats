@@ -14,6 +14,8 @@ import '../../services/diagnostics.dart';
 import '../../services/settings_transfer.dart';
 import '../../services/uninstall_service.dart';
 import 'settings_controller.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../l10n/labels.dart';
 import 'settings_screen.dart' show SettingsSection;
 
 /// "Save as…" dialog; returns the chosen path. Overridden in tests.
@@ -56,81 +58,75 @@ class MaintenanceSection extends ConsumerWidget {
     final supervisor = ref.watch(agentSupervisorProvider);
     final status = ref.watch(agentStatusProvider).value;
     final updates = ref.watch(appUpdateServiceProvider);
+    final l = AppLocalizations.of(context);
 
     return SettingsSection(
-      title: 'Maintenance',
+      title: l.maintTitle,
       children: [
         ListTile(
           leading: const Icon(Icons.memory),
-          title: const Text('Scanner process'),
-          subtitle: Text(_processSummary(supervisor, status)),
+          title: Text(l.maintProcess),
+          subtitle: Text(_processSummary(l, supervisor, status)),
           trailing: supervisor == null
               ? null
-              : OutlinedButton(onPressed: () => _clearCache(context, ref), child: const Text('Clear scan cache')),
+              : OutlinedButton(onPressed: () => _clearCache(context, ref), child: Text(l.maintClearCache)),
         ),
         ListTile(
           leading: const Icon(Icons.system_update_alt),
-          title: const Text('App updates'),
-          subtitle: Text(
-            updates.isConfigured
-                ? 'Checked daily. Updates are signed and verified before they install.'
-                : 'Not available in this build.',
-          ),
+          title: Text(l.maintAppUpdates),
+          subtitle: Text(updates.isConfigured ? l.maintAppUpdatesBody : l.maintUnavailable),
           trailing: OutlinedButton(
             onPressed: updates.isConfigured ? () => unawaited(updates.checkNow()) : null,
-            child: const Text('Check for updates…'),
+            child: Text(l.maintCheckUpdates),
           ),
         ),
         ListTile(
           leading: const Icon(Icons.import_export),
-          title: const Text('Settings file'),
-          subtitle: const Text('Copy your settings to another computer. API keys are not exported.'),
+          title: Text(l.maintSettingsFile),
+          subtitle: Text(l.maintSettingsFileBody),
           trailing: Wrap(
             spacing: Space.s,
             children: [
-              OutlinedButton(onPressed: () => _export(context, ref), child: const Text('Export…')),
-              OutlinedButton(onPressed: () => _import(context, ref), child: const Text('Import…')),
+              OutlinedButton(onPressed: () => _export(context, ref), child: Text(l.historyExport)),
+              OutlinedButton(onPressed: () => _import(context, ref), child: Text(l.maintImport)),
             ],
           ),
         ),
         ListTile(
           leading: const Icon(Icons.medical_information_outlined),
-          title: const Text('Diagnostics'),
-          subtitle: const Text(
-            'Saves logs and version details as a zip you can attach to a bug report. '
-            'Nothing is sent anywhere; history, quarantined files and API keys are never included.',
-          ),
+          title: Text(l.maintDiagnostics),
+          subtitle: Text(l.maintDiagnosticsBody),
           trailing: OutlinedButton(
             onPressed: () => _saveDiagnostics(context, ref),
-            child: const Text('Save diagnostics…'),
+            child: Text(l.maintSaveDiagnostics),
           ),
         ),
         if (appBundlePath() != null && Platform.isMacOS)
           ListTile(
             leading: Icon(Icons.delete_forever_outlined, color: context.status.danger),
-            title: const Text('Uninstall KillingTheRats'),
-            subtitle: const Text('Stops protection, removes the login items and moves the app to the Trash.'),
-            trailing: OutlinedButton(onPressed: () => _uninstall(context, ref), child: const Text('Uninstall…')),
+            title: Text(l.maintUninstall),
+            subtitle: Text(l.maintUninstallBody),
+            trailing: OutlinedButton(onPressed: () => _uninstall(context, ref), child: Text(l.maintUninstallButton)),
           ),
       ],
     );
   }
 
-  static String _processSummary(AgentSupervisor? s, AgentStatus? status) {
-    if (s == null) return 'Runs inside the app.';
+  static String _processSummary(AppLocalizations l, AgentSupervisor? s, AgentStatus? status) {
+    if (s == null) return l.maintInProcess;
     final pid = s.info?['pid'];
     final restarts = status?.restarts ?? 0;
     final state = switch (status?.state) {
-      AgentState.ready => 'Running separately (hs-agent${pid == null ? '' : ', process $pid'})',
-      AgentState.restarting => 'Restarting…',
-      AgentState.failed => 'Not running: ${status?.message ?? 'unknown error'}',
-      _ => 'Starting…',
+      AgentState.ready => pid == null ? l.maintAgentRunning : l.maintAgentRunningPid('$pid'),
+      AgentState.restarting => l.maintRestarting,
+      AgentState.failed => l.maintNotRunning(status?.message ?? l.unknownError),
+      _ => l.protectionStarting,
     };
     final cached = s.info?['cache_entries'];
     return [
       state,
-      if (restarts > 0) 'restarted $restarts× since the app started',
-      if (cached is int && cached > 0) '${formatCount(cached)} files known clean',
+      if (restarts > 0) l.maintRestarts(restarts),
+      if (cached is int && cached > 0) l.maintCached(formatCount(cached)),
     ].join(' · ');
   }
 
@@ -143,30 +139,34 @@ class MaintenanceSection extends ConsumerWidget {
   static Future<void> _clearCache(BuildContext context, WidgetRef ref) async {
     try {
       await ref.read(agentSupervisorProvider)?.request('cache_clear');
-      if (context.mounted) _snack(context, 'Scan cache cleared. The next scan checks every file again.');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintCacheCleared);
     } on Object catch (e) {
-      if (context.mounted) _snack(context, 'Could not clear the cache: $e');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintCacheClearFailed('$e'));
     }
   }
 
   static Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final path = await ref.read(saveLocationProvider)('killingtherats-settings.json', 'Settings', 'json');
+    final path = await ref.read(saveLocationProvider)(
+      'killingtherats-settings.json',
+      currentL10n().settingsTitle,
+      'json',
+    );
     if (path == null) return;
     try {
       await File(path).writeAsString(SettingsTransfer.export(ref.read(settingsProvider)));
-      if (context.mounted) _snack(context, 'Settings exported.');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintExported);
     } on FileSystemException catch (e) {
-      if (context.mounted) _snack(context, 'Could not save: ${e.message}');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintSaveFailed(e.message));
     }
   }
 
   static Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final text = await ref.read(openTextFileProvider)('Settings', 'json');
+    final text = await ref.read(openTextFileProvider)(currentL10n().settingsTitle, 'json');
     if (text == null) return;
     try {
       final next = SettingsTransfer.import(text, ref.read(settingsProvider));
       await ref.read(settingsProvider.notifier).update((_) => next);
-      if (context.mounted) _snack(context, 'Settings imported.');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintImported);
     } on FormatException catch (e) {
       if (context.mounted) _snack(context, e.message);
     }
@@ -175,7 +175,7 @@ class MaintenanceSection extends ConsumerWidget {
   static Future<void> _saveDiagnostics(BuildContext context, WidgetRef ref) async {
     final paths = ref.read(appPathsProvider);
     final bundle = DiagnosticsBundle(dataDir: paths.root, clock: ref.read(clockProvider));
-    final path = await ref.read(saveLocationProvider)(bundle.suggestedName(), 'Zip archive', 'zip');
+    final path = await ref.read(saveLocationProvider)(bundle.suggestedName(), currentL10n().maintZipArchive, 'zip');
     if (path == null) return;
     final sig = ref.read(signatureInfoProvider).value;
     final supervisor = ref.read(agentSupervisorProvider);
@@ -193,40 +193,41 @@ class MaintenanceSection extends ConsumerWidget {
     );
     try {
       await File(path).writeAsBytes(bytes);
-      if (context.mounted) _snack(context, 'Diagnostics saved.');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintDiagnosticsSaved);
     } on FileSystemException catch (e) {
-      if (context.mounted) _snack(context, 'Could not save: ${e.message}');
+      if (context.mounted) _snack(context, AppLocalizations.of(context).maintSaveFailed(e.message));
     }
   }
 
   static Future<void> _uninstall(BuildContext context, WidgetRef ref) async {
     var keep = true;
+    final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Uninstall KillingTheRats?'),
+          title: Text(l.maintUninstallTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Real-time protection stops and the app moves to the Trash.'),
+              Text(l.maintUninstallDialogBody),
               const SizedBox(height: Space.m),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: keep,
                 onChanged: (v) => setState(() => keep = v ?? true),
-                title: const Text('Keep quarantined files and scan history'),
-                subtitle: const Text('Useful if you reinstall later.'),
+                title: Text(l.maintKeepData),
+                subtitle: Text(l.maintKeepDataBody),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: ctx.status.danger),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Uninstall'),
+              child: Text(l.maintUninstallConfirm),
             ),
           ],
         ),

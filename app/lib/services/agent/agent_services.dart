@@ -7,6 +7,7 @@ import '../protection_service.dart';
 import '../scanner_service.dart';
 import 'agent_connection.dart';
 import 'agent_supervisor.dart';
+import '../../l10n/labels.dart';
 
 /// errno values for "permission denied" (EPERM, EACCES).
 const _permissionCodes = {1, 13};
@@ -117,7 +118,9 @@ class AgentScannerService implements ScannerService {
               ScanDone(
                 counters(m),
                 outcome,
-                outcome == ScanOutcome.failed ? 'The scan could not run${message == null ? '' : ' ($message)'}.' : null,
+                outcome == ScanOutcome.failed
+                    ? (message == null ? currentL10n().scanCouldNotRun : currentL10n().scanCouldNotRunReason(message))
+                    : null,
               ),
             ),
           );
@@ -141,9 +144,7 @@ class AgentScannerService implements ScannerService {
               ScanDone(
                 last,
                 ScanOutcome.failed,
-                lastPath == null
-                    ? 'The scanner stopped unexpectedly.'
-                    : 'The scanner stopped unexpectedly while scanning $lastPath.',
+                lastPath == null ? currentL10n().scanStoppedUnexpectedly : currentL10n().scanStoppedWhile('$lastPath'),
               ),
             ),
           );

@@ -684,7 +684,7 @@ Each phase lists its **goal**, the work **per stack layer**, and a **definition 
 - [x] Reports: export scan history to CSV or PDF.
 - [x] Statistics on the Dashboard (files scanned this month, threats blocked).
 - [x] Settings import/export.
-- [ ] Translations (`flutter_localizations` + ARB files). *(set up with English and Dutch; navigation, Dashboard, Protection, the agent banner and the language setting are translated so far)*
+- [x] Translations (`flutter_localizations` + ARB files). *(English and Dutch: every screen, dialogs, notifications, the tray menu, threat explanations, error messages, dates and numbers; 649 strings, 2026-12-02)*
 - [x] Accessibility: screen reader labels, keyboard navigation, good contrast in both themes.
 
 **Quality**
