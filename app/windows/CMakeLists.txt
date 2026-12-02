@@ -109,6 +109,15 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../../rules/yara/"
   COMPONENT Runtime
   FILES_MATCHING PATTERN "*.yar" PATTERN "MANIFEST.sha256")
 
+# ClamAV's certs folder (signature database root certificate) next to the
+# .exe, where libclamav, freshclam and hs-agent look for it. Found by the
+# core's CMake (cache variable) from CLAMAV_ROOT.
+if(HS_CLAMAV_CERTS_PARENT)
+  install(DIRECTORY "${HS_CLAMAV_CERTS_PARENT}/certs"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}"
+    COMPONENT Runtime)
+endif()
+
 # Install the AOT library on non-Debug builds only.
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release

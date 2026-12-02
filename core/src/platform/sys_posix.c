@@ -230,6 +230,11 @@ void hs_plat_close(int fd) {
     if (fd >= 0) close(fd);
 }
 
+/* One C runtime per process here: libclamav can use our descriptor. */
+int hs_plat_clam_fd(int fd) { return fd; }
+
+void hs_plat_clam_fd_close(int clam_fd, int fd) { (void)clam_fd; (void)fd; }
+
 long long hs_plat_pread(int fd, void *buf, size_t n, uint64_t offset) {
     ssize_t r;
     do {

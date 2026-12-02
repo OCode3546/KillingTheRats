@@ -1,2 +1,6 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+
+// Test builds on CI set KTR_EXCLUDED_ARCHS=x86_64 in the environment: there
+// Homebrew's ClamAV is arm64 only. Releases build universal (release.yml).
+EXCLUDED_ARCHS = $(KTR_EXCLUDED_ARCHS)

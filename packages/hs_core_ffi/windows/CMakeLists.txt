@@ -35,12 +35,11 @@ if(NOT _hs_freshclam)
   message(WARNING "freshclam.exe not found under CLAMAV_ROOT; signature updates will look for it at runtime.")
 endif()
 
-# ClamAV's certs folder (database signature root certificate) next to the
-# app, where libclamav, freshclam and hs-agent look for it.
-if(HS_CLAMAV_CERTS_PARENT)
-  # Relative: resolved against the app bundle prefix at install time.
-  install(DIRECTORY "${HS_CLAMAV_CERTS_PARENT}/certs" DESTINATION . COMPONENT Runtime)
-else()
+# ClamAV's certs folder (database signature root certificate) is installed
+# next to the app by app/windows/CMakeLists.txt: here CMAKE_INSTALL_PREFIX is
+# not the bundle yet, and a relative DESTINATION would not resolve Flutter's
+# $<TARGET_FILE_DIR:...> prefix. HS_CLAMAV_CERTS_PARENT is a cache variable.
+if(NOT HS_CLAMAV_CERTS_PARENT)
   message(WARNING "ClamAV certs folder not found under CLAMAV_ROOT; signature loading may fail.")
 endif()
 
