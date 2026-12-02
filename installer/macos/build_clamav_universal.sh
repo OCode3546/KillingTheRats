@@ -38,15 +38,20 @@ ln -sf libcrypto.3.dylib "$DEPS/lib/libcrypto.dylib"
 ln -sf libssl.3.dylib "$DEPS/lib/libssl.dylib"
 
 # CMake projects build both architectures in one go.
-UNIVERSAL="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_INSTALL_PREFIX=$DEPS -DCMAKE_PREFIX_PATH=$DEPS -DCMAKE_BUILD_TYPE=Release"
+# CMAKE_POLICY_VERSION_MINIMUM: json-c's apps/ still asks for CMake < 3.5,
+# which CMake 4 refuses. Each step is its own command (not `a && b`) so
+# `set -e` stops the script at the first failure.
+UNIVERSAL="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_INSTALL_PREFIX=$DEPS -DCMAKE_PREFIX_PATH=$DEPS -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
 fetch "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$PCRE2_VERSION/pcre2-$PCRE2_VERSION.tar.gz" pcre2.tgz
 rm -rf pcre2 && mkdir pcre2 && tar -xzf pcre2.tgz -C pcre2 --strip-components=1
 # shellcheck disable=SC2086
-cmake -S pcre2 -B pcre2/build $UNIVERSAL -DBUILD_SHARED_LIBS=ON -DPCRE2_BUILD_TESTS=OFF && cmake --build pcre2/build -j --target install
+cmake -S pcre2 -B pcre2/build $UNIVERSAL -DBUILD_SHARED_LIBS=ON -DPCRE2_BUILD_TESTS=OFF
+cmake --build pcre2/build -j --target install
 fetch "https://github.com/json-c/json-c/archive/refs/tags/json-c-$JSONC_VERSION-20240915.tar.gz" jsonc.tgz
 rm -rf jsonc && mkdir jsonc && tar -xzf jsonc.tgz -C jsonc --strip-components=1
 # shellcheck disable=SC2086
-cmake -S jsonc -B jsonc/build $UNIVERSAL -DBUILD_TESTING=OFF && cmake --build jsonc/build -j --target install
+cmake -S jsonc -B jsonc/build $UNIVERSAL -DBUILD_TESTING=OFF -DBUILD_APPS=OFF
+cmake --build jsonc/build -j --target install
 
 # ClamAV (needs Rust for both targets; macOS provides zlib, bzip2, libxml2, iconv).
 # GitHub rather than clamav.net, whose CDN often refuses scripted downloads.
@@ -55,7 +60,8 @@ rm -rf clamav && mkdir clamav && tar -xzf clamav.tgz -C clamav --strip-component
 # shellcheck disable=SC2086
 cmake -S clamav -B clamav/build $UNIVERSAL \
   -DOPENSSL_ROOT_DIR="$DEPS" -DENABLE_TESTS=OFF -DENABLE_MILTER=OFF -DENABLE_CLAMONACC=OFF \
-  -DENABLE_JSON_SHARED=ON -DENABLE_APP=ON -DENABLE_MAN_PAGES=OFF -DDATABASE_DIRECTORY=/tmp
+  -DENABLE_JSON_SHARED=ON -DENABLE_APP=ON -DENABLE_MAN_PAGES=OFF -DDATABASE_DIRECTORY=/tmp \
+  -DJSONC_INCLUDE_DIR="$DEPS/include/json-c" -DJSONC_LIBRARY="$DEPS/lib/libjson-c.dylib"  # never Homebrew's arm64-only copy
 cmake --build clamav/build -j --target install
 
 # YARA (autotools): per architecture, then lipo.
@@ -73,6 +79,9 @@ ylib=$(cd "$WORK/yara-prefix-arm64/lib" && ls | grep -E '^libyara\.[0-9]+\.dylib
 lipo -create "$WORK/yara-prefix-arm64/lib/$ylib" "$WORK/yara-prefix-x86_64/lib/$ylib" -output "$DEPS/lib/$ylib"
 ln -sf "$ylib" "$DEPS/lib/libyara.dylib"
 
-for f in "$DEPS"/lib/libclamav*.dylib "$DEPS/lib/$ylib" "$DEPS"/bin/freshclam; do
-  [ -f "$f" ] && lipo -info "$f"
+# Every library and tool must contain both architectures.
+for f in "$DEPS"/lib/*.dylib "$DEPS"/bin/freshclam; do
+  [ -L "$f" ] && continue
+  lipo "$f" -verify_arch arm64 x86_64 || { echo "not universal: $f ($(lipo -archs "$f"))" >&2; exit 1; }
+  echo "universal: $f"
 done
