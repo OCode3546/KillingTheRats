@@ -28,6 +28,7 @@ env:
 jobs:
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -45,6 +46,7 @@ jobs:
   macos:
     needs: version
     runs-on: macos-latest
+    timeout-minutes: 180
     env:
       # `secrets` can't be used in `if:`; expose whether it is set instead.
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
@@ -111,6 +113,7 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -142,6 +145,7 @@ jobs:
   publish:
     needs: [version, macos, windows]
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
