@@ -1688,7 +1688,9 @@ static void test_behavior_classify(void) {
     char dir[1100], p[1200];
     case_dir(dir, sizeof dir, "behavior_classify");
     struct { const char *name; size_t size; const char *header; int want; } cases[] = {
-        { "blob.docx", 32768, NULL, HS_BH_ENCRYPTED },       /* random, no format header */
+        /* Random after a fixed start: about 1 in 1,600 random buffers begins
+         * like an MPEG frame, gzip, zlib or MZ and would count as compressed. */
+        { "blob.docx", 32768, "\x13\x37\x42\x42", HS_BH_ENCRYPTED },
         { "archive.zip", 32768, "PK\x03\x04", HS_BH_NONE }, /* compressed on purpose */
         { "tiny.bin", 1000, NULL, HS_BH_NONE },               /* too small to judge */
         { "a.pdf.locked", 10, NULL, HS_BH_RANSOM_EXT },
