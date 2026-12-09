@@ -36,6 +36,14 @@ for lib in libcrypto.3.dylib libssl.3.dylib; do
 done
 ln -sf libcrypto.3.dylib "$DEPS/lib/libcrypto.dylib"
 ln -sf libssl.3.dylib "$DEPS/lib/libssl.dylib"
+# Each slice still carries its own per-arch install name (…/prefix-arm64/lib/…),
+# which everything linked later would copy. Use @rpath names instead;
+# install_name_tool edits every slice of a fat file.
+for a in $ARCHS; do
+  install_name_tool -change "$WORK/prefix-$a/lib/libcrypto.3.dylib" @rpath/libcrypto.3.dylib "$DEPS/lib/libssl.3.dylib"
+done
+install_name_tool -id @rpath/libcrypto.3.dylib "$DEPS/lib/libcrypto.3.dylib"
+install_name_tool -id @rpath/libssl.3.dylib "$DEPS/lib/libssl.3.dylib"
 
 # CMake projects build both architectures in one go.
 # CMAKE_POLICY_VERSION_MINIMUM: json-c's apps/ still asks for CMake < 3.5,
@@ -77,11 +85,18 @@ cp -R "$WORK/yara-prefix-arm64/include/"* "$DEPS/include/"
 ylib=$(cd "$WORK/yara-prefix-arm64/lib" && ls | grep -E '^libyara\.[0-9]+\.dylib$' | head -n 1)
 [ -n "$ylib" ] || { echo "no versioned libyara dylib in $WORK/yara-prefix-arm64/lib" >&2; exit 1; }
 lipo -create "$WORK/yara-prefix-arm64/lib/$ylib" "$WORK/yara-prefix-x86_64/lib/$ylib" -output "$DEPS/lib/$ylib"
+install_name_tool -id "@rpath/$ylib" "$DEPS/lib/$ylib"
 ln -sf "$ylib" "$DEPS/lib/libyara.dylib"
 
-# Every library and tool must contain both architectures.
+# Every library and tool must contain both architectures, and no slice may
+# point into $WORK (a temporary folder that is gone after this script).
 for f in "$DEPS"/lib/*.dylib "$DEPS"/bin/freshclam; do
   [ -L "$f" ] && continue
-  lipo "$f" -verify_arch arm64 x86_64 || { echo "not universal: $f ($(lipo -archs "$f"))" >&2; exit 1; }
+  for a in $ARCHS; do  # one arch per -verify_arch: newer lipo rejects a list
+    lipo "$f" -verify_arch "$a" || { echo "not universal: $f ($(lipo -archs "$f"))" >&2; exit 1; }
+  done
+  if otool -arch all -L "$f" | grep -F "$WORK"; then
+    echo "points into the build folder: $f" >&2; exit 1
+  fi
   echo "universal: $f"
 done
