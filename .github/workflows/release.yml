@@ -107,6 +107,29 @@ jobs:
         run: |
           app=$(ls -d app/build/macos/Build/Products/Release/*.app)
           installer/macos/sign_and_notarize.sh "$app" "KillingTheRats-${{ needs.version.outputs.version }}.dmg"
+      - name: Check the DMG (universal, self-contained, helpers start)
+        run: |
+          dmg="KillingTheRats-${{ needs.version.outputs.version }}.dmg"
+          mnt=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          # Hide the build-time dependency prefix so nothing can load from it.
+          mv third_party/universal third_party/universal.hidden
+          trap 'hdiutil detach "$mnt"; mv third_party/universal.hidden third_party/universal' EXIT
+          app=$(ls -d "$mnt"/*.app)
+          bad=0
+          while IFS= read -r f; do
+            file -b "$f" | grep -q 'Mach-O' || continue
+            # One arch per -verify_arch: newer lipo rejects a list.
+            if ! { lipo "$f" -verify_arch arm64 && lipo "$f" -verify_arch x86_64; }; then
+              echo "::error::not universal: ${f#"$app"/} ($(lipo -archs "$f"))"; bad=1
+            fi
+            if otool -arch all -L "$f" | grep -E '^[[:space:]]+/' | grep -vE '^[[:space:]]+(/usr/lib/|/System/)'; then
+              echo "::error::links outside the bundle: ${f#"$app"/}"; bad=1
+            fi
+          done < <(find "$app" -type f \( -perm -u+x -o -name '*.dylib' \))
+          "$app/Contents/MacOS/hs-agent" --version
+          "$app/Contents/MacOS/freshclam" --version
+          exit $bad
       - uses: actions/upload-artifact@v4
         with:
           name: macos

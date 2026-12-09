@@ -1,8 +1,17 @@
 name: CI
 
+# Pushes to main and pull requests only: running on every branch push as well
+# doubled the macOS jobs per PR (and tag pushes added more next to release.yml),
+# and the free macOS runner limit then left jobs queued until they were dropped.
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A newer push to a pull request replaces its older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   core-macos:
