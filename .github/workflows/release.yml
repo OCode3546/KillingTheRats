@@ -128,7 +128,10 @@ jobs:
             fi
           done < <(find "$app" -type f \( -perm -u+x -o -name '*.dylib' \))
           "$app/Contents/MacOS/hs-agent" --version
-          "$app/Contents/MacOS/freshclam" --version
+          # freshclam reads a config before --version; the app always passes one.
+          conf="$RUNNER_TEMP/freshclam.conf"
+          printf 'DatabaseMirror database.clamav.net\nDatabaseDirectory %s\n' "$RUNNER_TEMP" > "$conf"
+          "$app/Contents/MacOS/freshclam" --config-file="$conf" --version
           exit $bad
       - uses: actions/upload-artifact@v4
         with:
